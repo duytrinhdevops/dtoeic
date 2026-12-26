@@ -1,3 +1,5 @@
+import { icon } from "../icons.js";
+
 function makeElement(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -12,7 +14,7 @@ function clearElement(node) {
 export default {
   id: "listen",
   title: "Nghe đoán",
-  icon: "🎧",
+  icon: "listen",
   desc: "Nghe phát âm và gõ lại từ tiếng Anh.",
   mount(root, ctx) {
     const MAX_WORDS = 10;
@@ -51,13 +53,15 @@ export default {
     top.append(progress, scoreStat);
 
     const card = makeElement("div", "g-listen-card");
-    const audioIcon = makeElement("div", "g-listen-audio-icon", "🔊");
+    const audioIcon = makeElement("div", "g-listen-audio-icon");
+    audioIcon.append(icon("speaker", 28));
     audioIcon.setAttribute("aria-hidden", "true");
     const prompt = makeElement("p", "g-listen-prompt", "Nghe và nhập từ tiếng Anh");
 
     const controls = makeElement("div", "g-listen-controls");
-    const replayButton = makeElement("button", "g-listen-replay", "Nghe lại");
+    const replayButton = makeElement("button", "g-listen-replay");
     replayButton.type = "button";
+    replayButton.append(icon("speaker", 20), "Nghe lại");
     replayButton.setAttribute("aria-keyshortcuts", "R");
     replayButton.title = "Phím tắt: R";
     const hintButton = makeElement("button", "g-listen-hint", "Gợi ý");
@@ -121,6 +125,7 @@ export default {
         cue.hidden = true;
         ctx.speak(word.w);
       }
+      input.focus({ preventScroll: true });
     }
 
     function finishGame() {

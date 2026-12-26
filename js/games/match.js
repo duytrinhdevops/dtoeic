@@ -1,3 +1,5 @@
+import { icon } from "../icons.js";
+
 function makeElement(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -15,7 +17,7 @@ function formatTime(totalSeconds) {
 export default {
   id: "match",
   title: "Lật thẻ ghép cặp",
-  icon: "🃏",
+  icon: "match",
   desc: "Lật hai thẻ để ghép từ tiếng Anh với nghĩa tiếng Việt.",
   mount(root, ctx) {
     const MAX_PAIRS = 8;
@@ -90,6 +92,7 @@ export default {
 
       const inner = makeElement("span", "g-match-card-inner");
       const front = makeElement("span", "g-match-card-face g-match-card-front");
+      front.append(icon("match", 22));
 
       const back = makeElement("span", "g-match-card-face g-match-card-back");
       const text = makeElement("span", "g-match-card-text", card.text);
