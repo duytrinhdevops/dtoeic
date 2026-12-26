@@ -1,10 +1,10 @@
 .g-match {
   display: grid;
-  gap: 14px;
+  align-content: start;
+  gap: var(--s2);
   width: 100%;
-  max-width: 560px;
+  max-width: min(100%, 560px, max(220px, calc(var(--app-vh) - 150px)));
   margin-inline: auto;
-  box-sizing: border-box;
 }
 
 .g-match *,
@@ -18,16 +18,18 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--s2);
 }
 
 .g-match-stat {
   display: inline-flex;
   align-items: center;
-  padding: 6px 10px;
+  min-height: 32px;
+  padding: var(--s1) var(--s3);
+  border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface-2);
-  color: var(--text);
+  color: var(--muted);
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.2;
@@ -35,15 +37,16 @@
 
 .g-match-stat-value {
   color: var(--primary);
-  font-weight: 800;
+  font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
 
 .g-match-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--s2);
   width: 100%;
+  container-type: inline-size;
 }
 
 .g-match-card {
@@ -51,7 +54,7 @@
   display: block;
   width: 100%;
   min-width: 0;
-  min-height: 86px;
+  min-height: 0;
   aspect-ratio: 1;
   margin: 0;
   padding: 0;
@@ -87,54 +90,54 @@
 .g-match-card-face {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px;
-  border-radius: var(--radius);
+  display: grid;
+  place-items: center;
+  padding: clamp(3px, 1.5cqi, 6px);
   overflow: hidden;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
   text-align: center;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
 
 .g-match-card-front {
-  border: 2px solid var(--primary);
   background: var(--surface-2);
   color: var(--primary);
 }
 
+.g-match-card-front .icon {
+  width: clamp(18px, 7cqi, 24px);
+  height: clamp(18px, 7cqi, 24px);
+}
+
 .g-match-card-back {
-  border: 2px solid var(--primary);
   background: var(--surface);
   color: var(--text);
   transform: rotateY(180deg);
 }
 
-.g-match-card-front::before {
-  content: "?";
-  font-size: 1.05rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  opacity: 0.8;
-}
-
 .g-match-card-text {
   display: block;
   max-width: 100%;
-  font-size: clamp(0.66rem, 2.5vw, 0.95rem);
-  font-weight: 700;
-  line-height: 1.2;
+  overflow: hidden;
+  font-size: clamp(0.58rem, 2.6vw, 0.95rem);
+  font-size: clamp(0.58rem, 4cqi, 0.95rem);
+  font-weight: 650;
+  line-height: 1.15;
   overflow-wrap: anywhere;
   word-break: break-word;
+  hyphens: auto;
 }
 
 .g-match-card--matched .g-match-card-back {
   border-color: var(--good);
+  background: var(--good-soft);
 }
 
 .g-match-card--wrong .g-match-card-back {
   border-color: var(--bad);
+  background: var(--bad-soft);
   animation: g-match-nudge 0.3s ease;
 }
 
@@ -142,9 +145,16 @@
   min-height: 1.4em;
   margin: 0;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   line-height: 1.4;
   text-align: center;
+}
+
+@media (hover: hover) {
+  .g-match-card:not(.g-match-card--flipped):not(.g-match-card--matched):hover .g-match-card-front {
+    border-color: var(--primary-strong);
+    background: var(--primary-soft);
+  }
 }
 
 @keyframes g-match-nudge {
@@ -157,33 +167,6 @@
   }
   70% {
     transform: rotateY(180deg) translateX(4px);
-  }
-}
-
-@media (max-width: 380px) {
-  .g-match {
-    gap: 10px;
-  }
-
-  .g-match-grid {
-    gap: 6px;
-  }
-
-  .g-match-card {
-    min-height: 78px;
-  }
-
-  .g-match-card-face {
-    padding: 4px;
-  }
-
-  .g-match-card-text {
-    font-size: 0.68rem;
-  }
-
-  .g-match-stat {
-    padding: 5px 9px;
-    font-size: 0.8rem;
   }
 }
 

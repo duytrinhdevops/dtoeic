@@ -1,3 +1,5 @@
+import { icon } from "../icons.js";
+
 function makeElement(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -22,7 +24,7 @@ function blankExample(word) {
 export default {
   id: "quiz",
   title: "Trắc nghiệm",
-  icon: "❓",
+  icon: "quiz",
   desc: "Chọn đáp án đúng cho nghĩa từ và câu ví dụ.",
   mount(root, ctx) {
     const QUESTION_MS = 15000;
@@ -164,6 +166,7 @@ export default {
         "g-quiz-prompt",
         mode === "meaning" ? "Nghĩa của từ này là gì?" : "Điền từ còn thiếu vào câu sau"
       );
+      prompt.prepend(icon("quiz", 20));
       content.append(prompt);
 
       if (mode === "meaning") {
@@ -184,6 +187,7 @@ export default {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "g-quiz-option";
+        if (mode === "blank") button.classList.add("g-quiz-option--word");
         button.dataset.optionIndex = String(optionIndex);
         button.setAttribute("aria-label", choice.text);
 
