@@ -1,3 +1,5 @@
+import { icon } from '../icons.js';
+
 const MAX_DROPS = 4;
 const MAX_LIVES = 3;
 
@@ -122,8 +124,9 @@ export default {
       livesEl.append(label);
       for (let i = 0; i < MAX_LIVES; i += 1) {
         const filled = i < lives;
-        const heart = makeEl('span', `g-rain-heart${filled ? ' is-full' : ''}`, filled ? '❤' : '♡');
-        heart.setAttribute('aria-hidden', 'true');
+        const heart = icon('heart');
+        heart.classList.add('g-rain-heart');
+        if (filled) heart.classList.add('is-full');
         livesEl.append(heart);
       }
       livesEl.setAttribute('aria-label', `Mạng: ${lives}/${MAX_LIVES}`);
@@ -396,6 +399,10 @@ export default {
       submitGuess();
     }
 
+    function onShootPointerDown(event) {
+      event.preventDefault();
+    }
+
     function onInputKeyDown(event) {
       if (event.key !== 'Enter' || event.isComposing) return;
       event.preventDefault();
@@ -451,6 +458,7 @@ export default {
       pauseBtn.removeEventListener('click', onPauseClick);
       bankBtn.removeEventListener('click', onBankClick);
       form.removeEventListener('submit', onSubmit);
+      shootBtn.removeEventListener('pointerdown', onShootPointerDown);
       input.removeEventListener('keydown', onInputKeyDown);
       field.removeEventListener('click', onFieldClick);
     }
@@ -458,6 +466,7 @@ export default {
     pauseBtn.addEventListener('click', onPauseClick);
     bankBtn.addEventListener('click', onBankClick);
     form.addEventListener('submit', onSubmit);
+    shootBtn.addEventListener('pointerdown', onShootPointerDown);
     input.addEventListener('keydown', onInputKeyDown);
     field.addEventListener('click', onFieldClick);
     document.addEventListener('visibilitychange', onVisibilityChange);
