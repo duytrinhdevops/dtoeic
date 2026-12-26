@@ -1,0 +1,201 @@
+import assert from 'node:assert/strict';
+import { createStore } from '../js/store.js';
+
+const STORAGE_KEY = 'toeic-quest-progress';
+const DAY = 24 * 60 * 60 * 1000;
+
+function fakeStorage(initial = {}) {
+  const values = new Map(Object.entries(initial));
+  return {
+    values,
+    getItem(key) {
+      return values.has(key) ? values.get(key) : null;
+    },
+    setItem(key, value) {
+      values.set(key, String(value));
+    },
+  };
+}
+
+function clockAt(timestamp) {
+  const clock = () => clock.value;
+  clock.value = timestamp;
+  return clock;
+}
+
+const tests = [];
+function test(name, fn) {
+  tests.push({ name, fn });
+}
+
+test('missing storage starts fresh and reset clears progress', () => {
+  const storage = fakeStorage();
+  const clock = clockAt(Date.UTC(2025, 0, 10, 12));
+  const store = createStore(storage, clock);
+
+  assert.deepEqual(store.get(), { xp: 0, streak: 0, lastDay: '', words: {} });
+  store.record('1:agreement', true);
+  store.addXp(20);
+  assert.equal(store.get().xp, 20);
+  assert.equal(store.get().streak, 1);
+  assert.equal(store.get().words['1:agreement'].box, 1);
+
+  store.reset();
+  assert.deepEqual(store.get(), { xp: 0, streak: 0, lastDay: '', words: {} });
+  assert.deepEqual(JSON.parse(storage.getItem(STORAGE_KEY)), {
+    xp: 0,
+    streak: 0,
+    lastDay: '',
+    words: {},
+  });
+});
+
+test('Leitner box rises, caps at five, and resets on a wrong answer', () => {
+  const storage = fakeStorage();
+  const now = Date.UTC(2025, 0, 10, 12);
+  const clock = clockAt(now);
+  const store = createStore(storage, clock);
+
+  store.record('1:agreement', true);
+  assert.deepEqual(store.get().words['1:agreement'], {
+    right: 1,
+    wrong: 0,
+    box: 1,
+    due: now + DAY,
+  });
+
+  for (let index = 0; index < 6; index += 1) store.record('1:agreement', true);
+  assert.equal(store.get().words['1:agreement'].box, 5);
+  assert.equal(store.get().words['1:agreement'].right, 7);
+  assert.equal(store.get().words['1:agreement'].due, now + 14 * DAY);
+
+  store.record('1:agreement', false);
+  assert.deepEqual(store.get().words['1:agreement'], {
+    right: 7,
+    wrong: 1,
+    box: 0,
+    due: now,
+  });
+});
+
+test('due words are seen, due, most overdue first, and limited', () => {
+  const storage = fakeStorage();
+  const clock = clockAt(Date.UTC(2025, 0, 10, 12));
+  const store = createStore(storage, clock);
+  const allWords = [
+    { id: '1:a' },
+    { id: '1:b' },
+    { id: '1:c' },
+    { id: '1:d' },
+    { id: '1:unseen' },
+  ];
+
+  store.record('1:a', false);
+  store.record('1:b', true);
+  clock.value += 2 * DAY;
+  store.record('1:c', false);
+  clock.value += DAY;
+
+  assert.deepEqual(
+    store.dueWords(allWords, 12).map((word) => word.id),
+    ['1:a', '1:b', '1:c'],
+  );
+  assert.deepEqual(
+    store.dueWords(allWords, 2).map((word) => word.id),
+    ['1:a', '1:b'],
+  );
+  assert.deepEqual(store.dueWords(allWords, 0), []);
+});
+
+test('streak counts consecutive calendar days with at least one record', () => {
+  const storage = fakeStorage();
+  const clock = clockAt(Date.UTC(2025, 0, 10, 12));
+  const store = createStore(storage, clock);
+
+  store.record('1:a', true);
+  store.record('1:b', true);
+  assert.equal(store.get().streak, 1);
+
+  clock.value += DAY;
+  const reloaded = createStore(storage, clock);
+  reloaded.record('1:c', true);
+  assert.equal(reloaded.get().streak, 2);
+  reloaded.record('1:d', true);
+  assert.equal(reloaded.get().streak, 2);
+
+  clock.value += 2 * DAY;
+  reloaded.record('1:e', true);
+  assert.equal(reloaded.get().streak, 1);
+  reloaded.record('1:f', true);
+  assert.equal(reloaded.get().streak, 1);
+});
+
+test('corrupt JSON and invalid stored shapes fall back without throwing', () => {
+  const storage = fakeStorage({ [STORAGE_KEY]: '{"xp": 10, "words":' });
+  const clock = clockAt(Date.UTC(2025, 0, 10, 12));
+  const store = createStore(storage, clock);
+
+  assert.deepEqual(store.get(), { xp: 0, streak: 0, lastDay: '', words: {} });
+  assert.doesNotThrow(() => store.record('1:a', true));
+  assert.equal(store.get().words['1:a'].box, 1);
+
+  storage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({ xp: 100, streak: 4, lastDay: '2025-01-09', words: { broken: { box: 99 } } }),
+  );
+  const reloaded = createStore(storage, clock);
+  assert.deepEqual(reloaded.get(), { xp: 0, streak: 0, lastDay: '', words: {} });
+});
+
+test('topic mastery averages boxes from zero to one hundred', () => {
+  const storage = fakeStorage();
+  const clock = clockAt(Date.UTC(2025, 0, 10, 12));
+  const store = createStore(storage, clock);
+  const words = [{ id: '1:a' }, { id: '1:b' }, { id: '1:c' }, { id: '1:d' }];
+
+  assert.equal(store.topicMastery([]), 0);
+  assert.equal(store.topicMastery(words), 0);
+  store.record('1:a', true);
+  store.record('1:b', true);
+  store.record('1:b', true);
+  store.record('1:c', false);
+  assert.equal(store.topicMastery(words), 15);
+
+  for (const id of ['1:a', '1:b', '1:c', '1:d']) {
+    for (let index = 0; index < 5; index += 1) store.record(id, true);
+  }
+  assert.equal(store.topicMastery(words), 100);
+});
+
+test('XP additions persist across store instances', () => {
+  const storage = fakeStorage();
+  const clock = clockAt(Date.UTC(2025, 0, 10, 12));
+  const store = createStore(storage, clock);
+  store.addXp(35);
+  store.addXp(-5);
+
+  const reloaded = createStore(storage, clock);
+  assert.equal(reloaded.get().xp, 30);
+});
+
+async function run() {
+  let failed = 0;
+  for (const { name, fn } of tests) {
+    try {
+      await fn();
+      console.log(`[PASS] ${name}`);
+    } catch (error) {
+      failed += 1;
+      console.log(`[FAIL] ${name}`);
+      console.error(error);
+    }
+  }
+
+  if (failed > 0) {
+    console.log(`${failed} test(s) failed`);
+    process.exit(1);
+  }
+  console.log(`All ${tests.length} core tests passed`);
+}
+
+run();
