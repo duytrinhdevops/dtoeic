@@ -350,7 +350,7 @@ function renderHome() {
       aria: { describedby: 'review-hint' },
       onClick: () => {
         if (!buildReviewWords()) return;
-        navigate(`#/game/${firstAvailableGameId()}/review`);
+        navigate(`#/game/${state.games.get("quiz").available ? "quiz" : firstAvailableGameId()}/review`);
       },
     },
     'Ôn lại hôm nay',
