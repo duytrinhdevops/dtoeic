@@ -1,0 +1,234 @@
+.g-scramble {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 4px 0 12px;
+  box-sizing: border-box;
+  color: var(--text);
+}
+
+.g-scramble *,
+.g-scramble *::before,
+.g-scramble *::after {
+  box-sizing: border-box;
+}
+
+.g-scramble-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.g-scramble-counter,
+.g-scramble-correct {
+  white-space: nowrap;
+}
+
+.g-scramble-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 16px 14px;
+  text-align: center;
+}
+
+.g-scramble-pos {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.g-scramble-vi {
+  margin: 0;
+  font-size: clamp(1.3rem, 5vw, 1.8rem);
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.g-scramble-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+}
+
+.g-scramble-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 44px;
+  padding: 0;
+  border: 2px dashed var(--muted);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: default;
+  touch-action: manipulation;
+}
+
+.g-scramble-slot.is-empty {
+  color: transparent;
+  opacity: 0.55;
+}
+
+.g-scramble-slot.is-filled {
+  border-style: solid;
+  border-color: var(--primary);
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.g-scramble-slot.is-filled:not(:disabled):hover {
+  border-color: var(--accent);
+}
+
+.g-scramble-slot.is-reveal {
+  border-color: var(--bad);
+  color: var(--bad);
+  cursor: default;
+}
+
+.g-scramble-answer.is-correct .g-scramble-slot {
+  border-color: var(--good);
+  color: var(--good);
+}
+
+.g-scramble-answer.is-wrong {
+  animation: g-scramble-shake 0.35s ease;
+}
+
+.g-scramble-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.g-scramble-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  min-height: 46px;
+  padding: 4px 9px;
+  border: 2px solid var(--primary);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.12rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
+}
+
+.g-scramble-tile:hover:not(:disabled) {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.g-scramble-tile:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.g-scramble-tile:disabled {
+  opacity: 0.28;
+  cursor: default;
+  transform: none;
+}
+
+.g-scramble-tile:focus-visible,
+.g-scramble-slot.is-filled:focus-visible,
+.g-scramble-skip:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.g-scramble-feedback {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.g-scramble-feedback.is-good {
+  color: var(--good);
+}
+
+.g-scramble-feedback.is-bad {
+  color: var(--bad);
+}
+
+.g-scramble-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.g-scramble-skip {
+  min-height: 44px;
+  padding: 8px 18px;
+  touch-action: manipulation;
+}
+
+@keyframes g-scramble-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+
+@media (max-width: 380px) {
+  .g-scramble-slot {
+    width: 30px;
+    height: 40px;
+    font-size: 0.98rem;
+  }
+
+  .g-scramble-tile {
+    min-width: 38px;
+    min-height: 44px;
+    padding: 4px 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .g-scramble-answer.is-wrong {
+    animation: none;
+  }
+
+  .g-scramble-tile {
+    transition: none;
+  }
+
+  .g-scramble-tile:hover:not(:disabled),
+  .g-scramble-tile:active:not(:disabled) {
+    transform: none;
+  }
+}
