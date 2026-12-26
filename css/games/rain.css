@@ -1,0 +1,328 @@
+.g-rain {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--s1);
+  width: 100%;
+  max-width: 640px;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 auto;
+  padding: var(--s1) env(safe-area-inset-right) max(var(--s2), env(safe-area-inset-bottom)) env(safe-area-inset-left);
+  box-sizing: border-box;
+  color: var(--text);
+  font-family: var(--font-ui);
+}
+
+.g-rain *,
+.g-rain *::before,
+.g-rain *::after {
+  box-sizing: border-box;
+}
+
+.g-rain-top {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1);
+  width: 100%;
+  min-width: 0;
+}
+
+.g-rain-lives,
+.g-rain-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.g-rain-lives-label {
+  color: var(--muted);
+}
+
+.g-rain-heart {
+  display: block;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+.g-rain-heart.is-full {
+  fill: currentColor;
+  color: var(--bad);
+}
+
+.g-rain-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  margin-left: auto;
+}
+
+.g-rain-pause,
+.g-rain-bank-toggle {
+  min-height: 44px;
+  padding: var(--s1) var(--s2);
+  font-size: 0.8125rem;
+  line-height: 1.1;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+
+.g-rain-bank {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: var(--s1);
+  width: 100%;
+  min-height: 0;
+  max-height: calc(var(--s7) + var(--s7) + var(--s7));
+  overflow: auto;
+  padding: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.g-rain-bank[hidden] {
+  display: none;
+}
+
+.g-rain-bank-title {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.g-rain-bank-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+}
+
+.g-rain-bank-word {
+  display: inline-block;
+  padding: var(--s1) var(--s2);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-word);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.g-rain-field {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 120px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-bottom: var(--s1) solid var(--bad);
+  border-radius: var(--radius);
+  background: var(--surface);
+  touch-action: manipulation;
+}
+
+.g-rain-field.is-hit,
+.g-rain-input.is-shake {
+  animation: g-rain-shake 0.3s ease;
+}
+
+.g-rain-drop-view {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: calc(100% - var(--s4));
+  padding: var(--s1) var(--s2);
+  border: 2px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  line-height: 1.25;
+  text-align: center;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.g-rain-drop-text {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  animation: g-rain-drop-in 0.22s ease-out both;
+}
+
+.g-rain-drop-view.is-popped {
+  border-color: var(--good);
+  background: var(--good-soft);
+}
+
+.g-rain-drop-view.is-popped .g-rain-drop-text {
+  color: var(--good);
+  animation: g-rain-pop 0.3s ease-out forwards;
+}
+
+.g-rain-drop-view.is-missed {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+}
+
+.g-rain-drop-view.is-missed .g-rain-drop-text {
+  color: var(--bad);
+  animation: g-rain-miss 0.3s ease-out forwards;
+}
+
+.g-rain-paused {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s3);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.g-rain-paused[hidden] {
+  display: none;
+}
+
+.g-rain-feedback {
+  flex: 0 0 auto;
+  min-height: calc(1.2em + var(--s2));
+  margin: 0;
+  padding: var(--s1) var(--s2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.g-rain-feedback.is-good {
+  border-color: var(--good);
+  background: var(--good-soft);
+  color: var(--good);
+}
+
+.g-rain-feedback.is-bad {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.g-rain-form {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  gap: var(--s1);
+  width: 100%;
+  min-width: 0;
+}
+
+.g-rain-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--s1) var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.g-rain-input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.g-rain-input:disabled {
+  opacity: 0.6;
+}
+
+.g-rain-shoot {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: var(--s1) var(--s4);
+  touch-action: manipulation;
+}
+
+.g-rain-pause:focus-visible,
+.g-rain-bank-toggle:focus-visible,
+.g-rain-shoot:focus-visible,
+.g-rain-input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.g-rain-input:focus-visible {
+  border-color: var(--primary);
+}
+
+@keyframes g-rain-drop-in {
+  from { transform: scale(0.72); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes g-rain-pop {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+
+@keyframes g-rain-miss {
+  0% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(var(--s2)); opacity: 0; }
+}
+
+@keyframes g-rain-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(calc(-1 * var(--s1))); }
+  50% { transform: translateX(var(--s1)); }
+  75% { transform: translateX(calc(-1 * var(--s1))); }
+}
+
+@media (max-width: 359px) {
+  .g-rain-lives-label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .g-rain-field.is-hit,
+  .g-rain-input.is-shake {
+    animation: none;
+  }
+
+  .g-rain-drop-text,
+  .g-rain-drop-view.is-popped .g-rain-drop-text,
+  .g-rain-drop-view.is-missed .g-rain-drop-text {
+    animation: none;
+  }
+}

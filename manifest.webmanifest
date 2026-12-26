@@ -1,0 +1,17 @@
+{
+  "name": "DTOEIC — Học từ vựng TOEIC",
+  "short_name": "DTOEIC",
+  "description": "Học 600 từ vựng TOEIC theo chủ đề qua các trò chơi ngắn.",
+  "lang": "vi",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f6fb",
+  "theme_color": "#2457d6",
+  "icons": [
+    { "src": "logo.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

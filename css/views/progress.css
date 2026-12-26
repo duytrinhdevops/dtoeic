@@ -1,0 +1,145 @@
+.progress-page {
+  min-width: 0;
+}
+
+.progress-head,
+.progress-head h1,
+.progress-head p {
+  margin: 0;
+}
+
+.progress-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.progress-stat {
+  display: grid;
+  gap: var(--s1);
+  align-content: start;
+  min-width: 0;
+}
+
+.progress-stat-label {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.progress-stat-value {
+  font-size: clamp(1.375rem, 5vw, 1.75rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.progress-family-card,
+.progress-review-card {
+  display: grid;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.progress-family-card .section-title,
+.progress-review-card .section-title {
+  margin: 0;
+}
+
+.progress-families {
+  display: grid;
+  gap: var(--s4);
+  min-width: 0;
+}
+
+.progress-family {
+  display: grid;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.progress-family-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s3);
+  align-items: baseline;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.progress-family-name {
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.progress-family-count {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.progress-family .meter {
+  width: 100%;
+}
+
+.progress-review-list {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.progress-review-item {
+  display: grid;
+  gap: var(--s1);
+  min-width: 0;
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.progress-review-word {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.progress-review-meaning {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.progress-empty {
+  margin: 0;
+}
+
+.progress-reset-row {
+  display: flex;
+  justify-content: flex-start;
+  min-width: 0;
+}
+
+.progress-reset-row .btn {
+  min-width: 0;
+}
+
+@media (min-width: 720px) {
+  .progress-families {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s4) var(--s5);
+  }
+}
+
+@media (min-width: 960px) {
+  .progress-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

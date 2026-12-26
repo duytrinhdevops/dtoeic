@@ -1,0 +1,61 @@
+/* Design tokens. Every other stylesheet uses these; do not hard-code colours elsewhere. */
+:root {
+  color-scheme: light;
+  --bg: #f4f6fb;
+  --surface: #ffffff;
+  --surface-2: #e9eef8;
+  --line: #d9e0ee;
+  --text: #16233b;
+  --muted: #55617a;
+  --primary: #2457d6;
+  --primary-strong: #1b45b0;
+  --on-primary: #ffffff;
+  --primary-soft: #e3ebfd;
+  --accent: #2457d6;
+  --marker: #ffe08a;          /* highlighter behind headwords; text on it stays --on-marker */
+  --on-marker: #16233b;
+  --streak: #b4530a;
+  --good: #146c43;
+  --good-soft: #def3e7;
+  --bad: #b4233f;
+  --bad-soft: #fbe4e9;
+  --lvl-0: #dfe5f1;           /* word map: unseen */
+  --lvl-1: #f4c04e;           /* seen, weak */
+  --lvl-2: #7fa4f0;           /* learning */
+  --lvl-3: #2457d6;           /* remembered */
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 2px rgba(22, 35, 59, .07), 0 6px 20px rgba(22, 35, 59, .06);
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-word: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif", Georgia, serif;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --tabbar-h: 62px;
+  --sidebar-w: 232px;
+  --app-vh: 100dvh;           /* app.js overrides with visualViewport height (on-screen keyboard) */
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1628;
+  --surface: #17213a;
+  --surface-2: #212d4a;
+  --line: #2e3b5c;
+  --text: #e8edf8;
+  --muted: #a5b0c9;
+  --primary: #86a8ff;
+  --primary-strong: #a5bfff;
+  --on-primary: #0c1530;
+  --primary-soft: #22325c;
+  --accent: #86a8ff;
+  --marker: #6b541a;
+  --on-marker: #fff4d1;
+  --streak: #ffad5c;
+  --good: #63d79f;
+  --good-soft: #143a2a;
+  --bad: #ff8ba0;
+  --bad-soft: #44202c;
+  --lvl-0: #293554;
+  --lvl-1: #c99a35;
+  --lvl-2: #4d6bb5;
+  --lvl-3: #86a8ff;
+  --shadow: none;
+}
