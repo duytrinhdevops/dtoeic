@@ -1,7 +1,9 @@
 import { createStore } from './store.js';
 import { speak } from './speech.js';
+import { icon } from './icons.js';
+import { h } from './dom.js';
 
-const app = document.getElementById('app');
+const appRoot = document.getElementById('app');
 
 let storage = null;
 try {
@@ -11,13 +13,14 @@ try {
 }
 
 const store = createStore(storage);
+const THEME_KEY = 'toeic-quest-theme';
 
 const GAME_DEFS = [
-  { id: 'match', title: 'Ghép cặp', icon: '🧩', desc: 'Nối từ tiếng Anh với nghĩa tiếng Việt.' },
-  { id: 'quiz', title: 'Trắc nghiệm', icon: '❓', desc: 'Chọn đáp án đúng thật nhanh.' },
-  { id: 'listen', title: 'Luyện nghe', icon: '🎧', desc: 'Nghe phát âm và nhận diện từ.' },
-  { id: 'scramble', title: 'Xáo chữ', icon: '🔤', desc: 'Sắp xếp các chữ cái thành từ.' },
-  { id: 'rain', title: 'Mưa từ', icon: '🌧️', desc: 'Bắt từ đúng trước khi rơi.' },
+  { id: 'match', title: 'Ghép cặp', desc: 'Nối từ tiếng Anh với nghĩa tiếng Việt.' },
+  { id: 'quiz', title: 'Trắc nghiệm', desc: 'Chọn đáp án đúng thật nhanh.' },
+  { id: 'listen', title: 'Luyện nghe', desc: 'Nghe phát âm và nhận diện từ.' },
+  { id: 'scramble', title: 'Xáo chữ', desc: 'Sắp xếp các chữ cái thành từ.' },
+  { id: 'rain', title: 'Mưa từ', desc: 'Bắt từ đúng trước khi rơi.' },
 ];
 
 const GAME_LOADERS = {
@@ -27,6 +30,20 @@ const GAME_LOADERS = {
   scramble: () => import('./games/scramble.js'),
   rain: () => import('./games/rain.js'),
 };
+
+const VIEW_LOADERS = {
+  home: () => import('./views/home.js'),
+  topics: () => import('./views/topics.js'),
+  topic: () => import('./views/topic.js'),
+  progress: () => import('./views/progress.js'),
+  result: () => import('./views/result.js'),
+};
+
+const NAV_ITEMS = [
+  { route: 'home', href: '#/', label: 'Hôm nay', icon: 'today' },
+  { route: 'topics', href: '#/topics', label: 'Chủ đề', icon: 'topics' },
+  { route: 'progress', href: '#/progress', label: 'Tiến độ', icon: 'progress' },
+];
 
 const state = {
   topics: [],
@@ -40,63 +57,177 @@ const state = {
 
 let activeSession = null;
 let lastResult = null;
+let activeViewCleanup = null;
+let routeRequest = 0;
+let focusListenersAttached = false;
+let shellMain = null;
+let navLinks = [];
+let themeButtons = [];
+let streakViews = [];
 
-function appendChildren(node, children) {
-  for (const child of children) {
-    if (Array.isArray(child)) {
-      appendChildren(node, child);
-    } else if (child === null || child === undefined || child === false) {
-      continue;
-    } else if (typeof child === 'object' && typeof child.nodeType === 'number') {
-      node.append(child);
-    } else {
-      node.append(document.createTextNode(String(child)));
-    }
-  }
+const app = {
+  topics: state.topics,
+  wordsByTopic: state.wordsByTopic,
+  allWords: state.allWords,
+  store,
+  games: [],
+  reviewWords: () => buildReviewWords(),
+  speak: (text) => speak(text),
+  navigate: (hash) => navigate(hash),
+  refresh: () => renderRoute({ focusHeading: false }),
+  level: (word) => wordLevel(word),
+  lastResult: null,
+};
+
+function currentTheme() {
+  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 }
 
-function h(tag, options = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(options)) {
-    if (value === null || value === undefined || value === false) continue;
-    if (key === 'class') {
-      node.className = value;
-    } else if (key === 'text') {
-      node.textContent = value;
-    } else if (key === 'dataset') {
-      for (const [dataKey, dataValue] of Object.entries(value)) node.setAttribute(`data-${dataKey}`, String(dataValue));
-    } else if (key === 'style') {
-      Object.assign(node.style, value);
-    } else if (key === 'on') {
-      for (const [eventName, listener] of Object.entries(value)) node.addEventListener(eventName, listener);
-    } else if (/^on[A-Z]/.test(key) && typeof value === 'function') {
-      node.addEventListener(key.slice(2).toLowerCase(), value);
-    } else if (key === 'aria') {
-      for (const [ariaKey, ariaValue] of Object.entries(value)) node.setAttribute(`aria-${ariaKey}`, String(ariaValue));
-    } else if (value === true) {
-      node.setAttribute(key, '');
-    } else if (key in node) {
-      try {
-        node[key] = value;
-      } catch {
-        node.setAttribute(key, String(value));
-      }
-    } else {
-      node.setAttribute(key, String(value));
-    }
+function renderThemeButtons() {
+  const next = currentTheme() === 'dark' ? 'light' : 'dark';
+  const labelText = next === 'dark' ? 'Giao diện tối' : 'Giao diện sáng';
+  const ariaLabel = next === 'dark' ? 'Chuyển sang giao diện tối' : 'Chuyển sang giao diện sáng';
+
+  themeButtons.forEach(({ button, iconHost, label }) => {
+    button.setAttribute('aria-label', ariaLabel);
+    button.setAttribute('title', ariaLabel);
+    label.textContent = labelText;
+    iconHost.replaceChildren(icon(next === 'dark' ? 'moon' : 'sun'));
+  });
+}
+
+function toggleTheme() {
+  const next = currentTheme() === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try {
+    storage?.setItem(THEME_KEY, next);
+  } catch {
   }
-  appendChildren(node, children);
+  renderThemeButtons();
+}
+
+function createThemeToggle(className) {
+  const iconHost = h('span', { class: 'theme-toggle-icon' }, icon(currentTheme() === 'dark' ? 'sun' : 'moon'));
+  const label = h('span', { class: 'theme-toggle-label' });
+  const button = h(
+    'button',
+    {
+      class: className,
+      type: 'button',
+      title: 'Chuyển giao diện',
+      'aria-label': 'Chuyển giao diện',
+      onClick: toggleTheme,
+    },
+    iconHost,
+    label,
+  );
+  themeButtons.push({ button, iconHost, label });
+  return button;
+}
+
+function createBrand() {
+  return h(
+    'a',
+    { class: 'brand', href: '#/', 'aria-label': 'TOEIC Quest — về trang chủ' },
+    h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, 'TQ'),
+    h('span', { class: 'brand-name' }, 'TOEIC Quest'),
+  );
+}
+
+function createNavLink(item, tabStyle) {
+  const link = h(
+    'a',
+    { class: tabStyle ? 'tab-link' : 'nav-link', href: item.href, 'data-route': item.route },
+    icon(item.icon),
+    h('span', { text: item.label }),
+  );
+  navLinks.push(link);
+  return link;
+}
+
+function createStreakDisplay() {
+  const value = h('strong', { text: '0' });
+  const node = h(
+    'div',
+    { class: 'streak-display', 'aria-label': 'Chuỗi ngày học: 0 ngày' },
+    icon('flame'),
+    h('span', {}, value, ' ngày'),
+  );
+  streakViews.push({ node, value });
   return node;
 }
 
-function searchKey(value) {
-  return String(value)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLowerCase()
-    .trim();
+function updateChrome() {
+  const progress = store.get();
+  streakViews.forEach(({ node, value }) => {
+    value.textContent = String(progress.streak);
+    node.setAttribute('aria-label', `Chuỗi ngày học: ${progress.streak} ngày`);
+  });
+}
+
+function updateNavigation(route) {
+  let active = null;
+  if (route.name === 'home') active = 'home';
+  else if (route.name === 'topics' || route.name === 'topic') active = 'topics';
+  else if (route.name === 'progress') active = 'progress';
+
+  navLinks.forEach((link) => {
+    if (link.dataset.route === active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+}
+
+function buildShell() {
+  navLinks = [];
+  themeButtons = [];
+  streakViews = [];
+
+  const sidebar = h(
+    'aside',
+    { class: 'sidebar' },
+    createBrand(),
+    h(
+      'nav',
+      { class: 'sidebar-nav', 'aria-label': 'Điều hướng chính' },
+      NAV_ITEMS.map((item) => createNavLink(item, false)),
+    ),
+    h('div', { class: 'sidebar-foot' }, createStreakDisplay(), createThemeToggle('nav-link theme-toggle')),
+  );
+
+  const topbar = h(
+    'header',
+    { class: 'topbar' },
+    createBrand(),
+    h('div', { class: 'topbar-actions' }, createStreakDisplay(), createThemeToggle('btn btn-ghost theme-toggle')),
+  );
+
+  shellMain = h(
+    'main',
+    { id: 'main-content', class: 'main-content', tabindex: '-1' },
+    h('p', { class: 'loading-text' }, 'Đang chuẩn bị nội dung…'),
+  );
+
+  const tabbar = h(
+    'nav',
+    { class: 'tabbar', 'aria-label': 'Điều hướng nhanh' },
+    NAV_ITEMS.map((item) => createNavLink(item, true)),
+  );
+
+  appRoot.replaceChildren(sidebar, topbar, shellMain, tabbar);
+  const skipLink = document.querySelector('.skip-link');
+  if (skipLink) {
+    skipLink.addEventListener('click', (event) => {
+      event.preventDefault();
+      window.scrollTo(0, 0);
+      try {
+        shellMain.focus({ preventScroll: true });
+      } catch {
+        shellMain.focus();
+      }
+    });
+  }
+  renderThemeButtons();
+  updateChrome();
 }
 
 function shuffleArray(items) {
@@ -187,9 +318,14 @@ async function loadGames() {
         gameState.available = true;
         gameState.meta = {
           id: definition.id,
-          title: typeof gameModule.title === 'string' && gameModule.title.trim() ? gameModule.title : definition.title,
-          icon: typeof gameModule.icon === 'string' && gameModule.icon.trim() ? gameModule.icon : definition.icon,
-          desc: typeof gameModule.desc === 'string' && gameModule.desc.trim() ? gameModule.desc : definition.desc,
+          title:
+            typeof gameModule.title === 'string' && gameModule.title.trim()
+              ? gameModule.title
+              : definition.title,
+          desc:
+            typeof gameModule.desc === 'string' && gameModule.desc.trim()
+              ? gameModule.desc
+              : definition.desc,
         };
       } catch {
         gameState.available = false;
@@ -226,367 +362,30 @@ function buildReviewWords() {
   return review.length >= 8 ? review : null;
 }
 
-function firstAvailableGameId() {
-  return GAME_DEFS.find((game) => state.games.get(game.id)?.available)?.id || GAME_DEFS[0].id;
+function wordLevel(word) {
+  const wordId = typeof word === 'string' ? word : word?.id;
+  if (!wordId) return 0;
+  const entry = store.get().words[wordId];
+  if (!entry) return 0;
+  if (entry.box >= 3) return 3;
+  if (entry.box === 2) return 2;
+  return 1;
 }
 
-function brandLink() {
-  return h(
-    'a',
-    { class: 'brand', href: '#/', aria: { label: 'TOEIC Quest — về trang chủ' } },
-    h('span', { class: 'brand-mark', aria: { hidden: 'true' } }, 'TQ'),
-    h('span', {}, 'TOEIC Quest'),
-  );
-}
-
-function topbar(progress, includeReset = true) {
-  const right = h(
-    'div',
-    { class: 'topbar-right' },
-    h('span', { class: 'chip stat-chip' }, '⭐ XP ', h('strong', { text: String(progress.xp) })),
-    h('span', { class: 'chip stat-chip' }, '🔥 ', h('strong', { text: String(progress.streak) }), ' ngày'),
-  );
-
-  if (includeReset) {
-    const resetButton = h(
-      'button',
-      {
-        class: 'btn btn-danger btn-small',
-        type: 'button',
-        onClick: () => {
-          if (typeof window.confirm !== 'function') return;
-          if (!window.confirm('Bạn có chắc muốn xóa toàn bộ tiến độ?')) return;
-          store.reset();
-          renderHome();
-        },
-      },
-      'Xóa tiến độ',
-    );
-    right.append(resetButton);
-  }
-
-  return h('header', { class: 'topbar' }, h('div', { class: 'topbar-left' }, brandLink()), right);
-}
-
-function renderTopicCard(topic) {
-  const available = isTopicAvailable(topic.id);
-  const words = state.wordsByTopic.get(topic.id) || [];
-  const mastery = available ? store.topicMastery(words) : 0;
-  const fill = h('span', { class: 'mastery-fill' });
-  fill.style.width = `${mastery}%`;
-
-  const card = h(
-    'button',
-    {
-      class: 'topic-card',
-      type: 'button',
-      disabled: !available,
-      aria: { label: `${topic.en} — ${topic.vi}${available ? `, thành thạo ${mastery}%` : ', sắp có'}` },
-      onClick: () => {
-        if (available) navigate(`#/topic/${topic.id}`);
-      },
-    },
-    h(
-      'span',
-      { class: 'topic-card-head' },
-      h(
-        'span',
-        {},
-        h('span', { class: 'topic-number' }, `CHỦ ĐỀ ${String(topic.id).padStart(2, '0')}`),
-        h('span', { class: 'topic-title', text: topic.en }),
-        h('span', { class: 'topic-vi', text: topic.vi }),
-      ),
-      available ? null : h('span', { class: 'chip soon-badge' }, 'Sắp có'),
-    ),
-    h(
-      'span',
-      { class: 'topic-mastery' },
-      h(
-        'span',
-        { class: 'mastery-label' },
-        h('span', {}, 'Thành thạo'),
-        h('span', {}, `${mastery}%`),
-      ),
-      h('span', {
-        class: 'mastery-bar',
-        role: 'progressbar',
-        aria: { label: `${topic.en}: ${mastery}%`, valuemin: 0, valuemax: 100, valuenow: mastery },
-      }, fill),
-    ),
-  );
-
-  return {
-    node: card,
-    key: searchKey(`${topic.id} ${topic.en} ${topic.vi}`),
-  };
-}
-
-function renderHome() {
-  const progress = store.get();
-  const seen = seenWords();
-  const reviewWords = buildReviewWords();
-  const dueCount = store.dueWords(state.allWords, 12).length;
-  const reviewGameId = firstAvailableGameId();
-  const reviewAvailable = Boolean(reviewWords) && seen.length >= 8;
-  const screen = h('section', { class: 'home-screen' }, topbar(progress));
-
-  let reviewHintText = '';
-  if (seen.length < 8) {
-    reviewHintText = `Cần ít nhất 8 từ đã học để mở phần ôn tập (hiện có ${seen.length}).`;
-  } else if (!reviewWords) {
-    reviewHintText = 'Chưa thể tạo bộ ôn tập. Hãy học thêm vài từ nữa nhé.';
-  } else if (dueCount > 0) {
-    reviewHintText = `Ưu tiên ${dueCount} từ đến hạn, tổng cộng ${reviewWords.length} từ trong phiên ôn.`;
-  } else {
-    reviewHintText = `Bộ ôn gồm ${reviewWords.length} từ đã học để bạn nhớ lâu hơn.`;
-  }
-
-  const reviewButton = h(
-    'button',
-    {
-      class: 'btn btn-primary',
-      type: 'button',
-      disabled: !reviewAvailable,
-      aria: { describedby: 'review-hint' },
-      onClick: () => {
-        if (!buildReviewWords()) return;
-        navigate(`#/game/${state.games.get("quiz").available ? "quiz" : firstAvailableGameId()}/review`);
-      },
-    },
-    'Ôn lại hôm nay',
-  );
-
-  const hero = h(
-    'div',
-    { class: 'hero' },
-    h(
-      'div',
-      {},
-      h('span', { class: 'chip' }, '🎯 600 từ TOEIC • 50 chủ đề'),
-      h('h1', {}, 'Học từ vựng, chơi là nhớ!'),
-      h('p', {}, 'Mỗi chủ đề có 12 từ thiết yếu và 5 trò chơi ngắn. Học đều mỗi ngày để giữ chuỗi lửa nhé.'),
-    ),
-    h(
-      'div',
-      { class: 'hero-actions' },
-      h(
-        'div',
-        { class: 'review-wrap' },
-        reviewButton,
-        h('p', { class: 'review-hint', id: 'review-hint', text: reviewHintText }),
-      ),
-    ),
-  );
-  screen.append(hero);
-
-  const searchInput = h('input', {
-    class: 'search-box',
-    type: 'search',
-    placeholder: 'Tìm chủ đề bằng tiếng Anh hoặc tiếng Việt…',
-    aria: { label: 'Tìm chủ đề' },
-    autocomplete: 'off',
-  });
-  const topicCount = h('p', { class: 'topic-count' });
-  const topicGrid = h('div', { class: 'topic-grid' });
-  const allCards = state.topics.map(renderTopicCard);
-
-  function updateTopics() {
-    const query = searchKey(searchInput.value);
-    const shown = query ? allCards.filter((card) => card.key.includes(query)) : allCards;
-    if (shown.length === 0) {
-      const message = state.dataError || 'Không tìm thấy chủ đề phù hợp.';
-      topicGrid.replaceChildren(h('div', { class: 'empty-state' }, message));
-      topicCount.textContent = '0 chủ đề';
-      return;
-    }
-    topicGrid.replaceChildren(...shown.map((card) => card.node));
-    topicCount.textContent = query
-      ? `Hiển thị ${shown.length} / ${allCards.length} chủ đề`
-      : `${allCards.length} chủ đề`;
-  }
-
-  searchInput.addEventListener('input', updateTopics);
-
-  const toolbar = h(
-    'div',
-    { class: 'home-toolbar' },
-    h(
-      'label',
-      { class: 'search-wrap' },
-      h('span', { class: 'search-icon', aria: { hidden: 'true' } }, '🔎'),
-      searchInput,
-    ),
-    topicCount,
-  );
-  screen.append(toolbar, topicGrid);
-
-  updateTopics();
-  app.replaceChildren(screen);
-}
-
-function screenHeader(title, subtitle, backHash, onBack = null) {
-  const backButton = h(
-    'button',
-    {
-      class: 'btn back-btn',
-      type: 'button',
-      aria: { label: 'Quay lại' },
-      onClick: () => {
-        if (onBack) onBack();
-        else navigate(backHash);
-      },
-    },
-    '← Quay lại',
-  );
-
-  return h(
-    'header',
-    { class: 'screen-header' },
-    backButton,
-    h(
-      'div',
-      { class: 'screen-heading' },
-      h('h1', { text: title }),
-      subtitle ? h('p', { text: subtitle }) : null,
-    ),
-  );
-}
-
-function renderWordCard(word) {
-  return h(
-    'article',
-    { class: 'word-card' },
-    h(
-      'div',
-      { class: 'word-top' },
-      h(
-        'div',
-        { class: 'word-main' },
-        h(
-          'h2',
-          { class: 'word-title' },
-          h('span', { text: word.w }),
-          word.pos ? h('span', { class: 'word-pos', text: `(${word.pos})` }) : null,
-        ),
-        word.ipa ? h('div', { class: 'word-ipa', text: word.ipa }) : null,
-      ),
-      h(
-        'button',
-        {
-          class: 'btn word-speak',
-          type: 'button',
-          title: `Nghe phát âm ${word.w}`,
-          aria: { label: `Nghe phát âm ${word.w}` },
-          onClick: () => speak(word.w),
-        },
-        '🔊',
-      ),
-    ),
-    h('p', { class: 'word-vi', text: word.vi || '' }),
-    h(
-      'p',
-      { class: 'word-example' },
-      word.ex || '',
-      word.exVi ? h('span', { class: 'word-example-vi', text: word.exVi }) : null,
-    ),
-  );
-}
-
-function renderGameLauncher(topicId) {
-  const buttons = GAME_DEFS.map((definition) => {
+function syncApp() {
+  app.topics = state.topics;
+  app.wordsByTopic = state.wordsByTopic;
+  app.allWords = state.allWords;
+  app.games = GAME_DEFS.map((definition) => {
     const gameState = state.games.get(definition.id);
-    const meta = gameState.meta;
-    return h(
-      'button',
-      {
-        class: 'btn game-card',
-        type: 'button',
-        disabled: !gameState.available,
-        aria: {
-          label: gameState.available
-            ? `${meta.title}: ${meta.desc}`
-            : `${meta.title}: sắp có`,
-        },
-        onClick: () => {
-          if (gameState.available) navigate(`#/game/${definition.id}/${topicId}`);
-        },
-      },
-      h('span', { class: 'game-icon', aria: { hidden: 'true' } }, meta.icon),
-      h('span', { class: 'game-title', text: meta.title }),
-      h('span', { class: 'game-desc', text: meta.desc }),
-      gameState.available ? null : h('span', { class: 'chip soon-badge' }, 'Sắp có'),
-    );
+    return {
+      id: definition.id,
+      title: gameState?.meta?.title || definition.title,
+      desc: gameState?.meta?.desc || definition.desc,
+      available: Boolean(gameState?.available),
+    };
   });
-
-  return h(
-    'aside',
-    { class: 'game-panel', aria: { label: 'Chọn trò chơi' } },
-    h('h2', {}, 'Chơi ngay'),
-    h('div', { class: 'game-grid' }, buttons),
-  );
-}
-
-function renderTopic(topicId) {
-  const topic = state.topics.find((item) => item.id === topicId);
-  if (!topic) {
-    renderMessage('Không tìm thấy chủ đề', 'Chủ đề này không tồn tại hoặc đã bị di chuyển.', '#/');
-    return;
-  }
-
-  const words = state.wordsByTopic.get(topicId) || [];
-  const available = isTopicAvailable(topicId);
-  if (!available) {
-    renderMessage(
-      `${topic.en} — Sắp có`,
-      'Bộ từ của chủ đề này chưa sẵn sàng. Bạn hãy quay lại sau nhé.',
-      '#/',
-    );
-    return;
-  }
-
-  const mastery = store.topicMastery(words);
-  const screen = h(
-    'section',
-    { class: 'topic-screen' },
-    screenHeader(topic.en, topic.vi, '#/'),
-    h(
-      'div',
-      { class: 'topic-summary' },
-      h('span', { class: 'chip' }, `📚 ${words.length} từ`),
-      h('span', { class: 'chip' }, `📈 Thành thạo ${mastery}%`),
-      h('span', { class: 'chip' }, '🎮 5 trò chơi'),
-    ),
-    h(
-      'div',
-      { class: 'topic-layout' },
-      h('div', { class: 'word-list' }, words.map(renderWordCard)),
-      renderGameLauncher(topicId),
-    ),
-  );
-  app.replaceChildren(screen);
-}
-
-function invokeCleanup(session, cleanup) {
-  if (typeof cleanup !== 'function' || session.cleanupCalled) return;
-  session.cleanupCalled = true;
-  session.cleanup = null;
-  try {
-    const result = cleanup();
-    if (result && typeof result.catch === 'function') result.catch(() => {});
-  } catch {
-  }
-}
-
-function runCleanup(session) {
-  if (!session) return;
-  session.active = false;
-  if (activeSession === session) activeSession = null;
-  const cleanup = session.cleanup;
-  if (cleanup) invokeCleanup(session, cleanup);
-}
-
-function leaveActiveGame() {
-  if (activeSession) runCleanup(activeSession);
+  app.lastResult = lastResult;
 }
 
 function normalizeGameResult(result) {
@@ -611,19 +410,152 @@ function replaceRoute(hash) {
   }
 }
 
+function syncAppHeight() {
+  const viewportHeight = window.visualViewport?.height;
+  const height =
+    Number.isFinite(viewportHeight) && viewportHeight > 0 ? viewportHeight : window.innerHeight;
+  if (Number.isFinite(height) && height > 0) {
+    document.documentElement.style.setProperty('--app-vh', `${Math.round(height)}px`);
+  }
+}
+
+function removeFocusListeners() {
+  if (!focusListenersAttached) return;
+  window.removeEventListener('resize', syncAppHeight);
+  window.visualViewport?.removeEventListener('resize', syncAppHeight);
+  focusListenersAttached = false;
+}
+
+function enterFocusMode() {
+  removeFocusListeners();
+  document.documentElement.dataset.focus = 'true';
+  syncAppHeight();
+  window.addEventListener('resize', syncAppHeight);
+  window.visualViewport?.addEventListener('resize', syncAppHeight);
+  focusListenersAttached = true;
+}
+
+function exitFocusMode() {
+  removeFocusListeners();
+  document.documentElement.removeAttribute('data-focus');
+  document.documentElement.style.removeProperty('--app-vh');
+}
+
+function focusHeadingElement(heading, shouldScroll) {
+  if (shouldScroll) window.scrollTo(0, 0);
+  if (!heading) return;
+  if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+  try {
+    heading.focus({ preventScroll: true });
+  } catch {
+    heading.focus();
+  }
+}
+
+function focusRouteHeading() {
+  const heading = shellMain?.querySelector('h1');
+  if (heading) {
+    focusHeadingElement(heading, true);
+    return;
+  }
+  if (shellMain) {
+    window.scrollTo(0, 0);
+    try {
+      shellMain.focus({ preventScroll: true });
+    } catch {
+      shellMain.focus();
+    }
+  }
+}
+
+function renderEmpty(title, message, href = '#/', linkLabel = 'Về trang chủ') {
+  if (!shellMain) return;
+  shellMain.replaceChildren(
+    h(
+      'section',
+      { class: 'page' },
+      h(
+        'div',
+        { class: 'empty' },
+        h('h1', { class: 'section-title', text: title }),
+        h('p', { text: message }),
+        h('a', { class: 'btn btn-primary', href }, linkLabel),
+      ),
+    ),
+  );
+}
+
+function renderViewFailure() {
+  renderEmpty(
+    'Không thể hiển thị trang',
+    'Nội dung trang này chưa sẵn sàng. Bạn hãy thử lại hoặc quay về trang chủ.',
+    '#/',
+  );
+}
+
+function callCleanup(cleanup) {
+  if (typeof cleanup !== 'function') return;
+  try {
+    const result = cleanup();
+    if (result && typeof result.catch === 'function') result.catch(() => {});
+  } catch {
+  }
+}
+
+function runActiveViewCleanup() {
+  const cleanup = activeViewCleanup;
+  activeViewCleanup = null;
+  callCleanup(cleanup);
+}
+
+function invokeCleanup(session, cleanup) {
+  if (typeof cleanup !== 'function' || session.cleanupCalled) return;
+  session.cleanupCalled = true;
+  session.cleanup = null;
+  callCleanup(cleanup);
+}
+
+function runCleanup(session) {
+  if (!session) return;
+  const wasActive = activeSession === session;
+  session.active = false;
+  if (wasActive) activeSession = null;
+  if (session.cleanup) invokeCleanup(session, session.cleanup);
+  if (wasActive) exitFocusMode();
+}
+
+function leaveActiveGame() {
+  if (activeSession) runCleanup(activeSession);
+}
+
 function startGame(gameId, scope, words, meta, backHash) {
   const gameState = state.games.get(gameId);
+
+  enterFocusMode();
+  const closeButton = h(
+    'button',
+    {
+      class: 'btn btn-ghost focus-close',
+      type: 'button',
+      'aria-label': 'Thoát',
+      title: 'Thoát',
+      onClick: () => {
+        leaveActiveGame();
+        navigate(backHash);
+      },
+    },
+    icon('close'),
+  );
+  const title = h('h1', { class: 'focus-title', tabindex: '-1', text: meta.title });
+  const gameRoot = h('div', { class: 'game-root' });
   const screen = h(
     'section',
-    { class: 'game-screen', dataset: { game: gameId } },
-    screenHeader(meta.title, scope === 'review' ? 'Ôn tập tổng hợp' : state.topics.find((topic) => String(topic.id) === scope)?.vi || 'Luyện từ vựng', backHash, () => {
-      leaveActiveGame();
-      navigate(backHash);
-    }),
+    { class: 'focus-screen' },
+    h('header', { class: 'focus-bar' }, closeButton, title),
+    gameRoot,
   );
-  const gameRoot = h('div', { class: 'game-root' });
-  screen.append(gameRoot);
-  app.replaceChildren(screen);
+  shellMain.replaceChildren(screen);
+  focusHeadingElement(title, true);
 
   const gameWords = words.slice();
   const session = {
@@ -657,7 +589,6 @@ function startGame(gameId, scope, words, meta, backHash) {
       runCleanup(session);
 
       lastResult = {
-        key: `${gameId}/${scope}`,
         gameId,
         scope,
         title: meta.title,
@@ -666,7 +597,7 @@ function startGame(gameId, scope, words, meta, backHash) {
         xpEarned,
       };
       replaceRoute(`#/result/${gameId}/${scope}`);
-      renderResultScreen(lastResult);
+      renderRoute();
     },
   };
 
@@ -676,176 +607,72 @@ function startGame(gameId, scope, words, meta, backHash) {
   } catch {
     runCleanup(session);
     if (!session.finished) {
-      renderMessage('Không thể mở trò chơi', 'Trò chơi gặp lỗi khi khởi động. Hãy chọn trò chơi khác.', backHash);
+      renderEmpty(
+        'Không thể mở trò chơi',
+        'Trò chơi gặp lỗi khi khởi động. Hãy chọn trò chơi khác.',
+        backHash,
+      );
+      focusRouteHeading();
     }
-    return;
+    return true;
   }
 
   if (typeof cleanup === 'function') {
     if (session.active) session.cleanup = cleanup;
     else invokeCleanup(session, cleanup);
   }
+  return true;
 }
 
 function renderGameRoute(gameId, rawScope) {
   const gameState = state.games.get(gameId);
   if (!gameState || !GAME_DEFS.some((game) => game.id === gameId)) {
-    renderMessage('Không tìm thấy trò chơi', 'Trò chơi này không tồn tại.', '#/');
-    return;
+    renderEmpty('Không tìm thấy trò chơi', 'Trò chơi này không tồn tại.', '#/');
+    return false;
   }
 
   if (!gameState.available) {
-    renderMessage(
+    renderEmpty(
       `${gameState.meta.title} — Sắp có`,
       'Trò chơi này sắp có. Hãy chọn một trò chơi khác nhé.',
-      rawScope === 'review' ? '#/' : '#/',
+      '#/',
     );
-    return;
+    return false;
   }
 
-  let scope = rawScope;
   let words;
   let backHash;
-
-  if (scope === 'review') {
+  if (rawScope === 'review') {
     words = buildReviewWords();
     backHash = '#/';
     if (!words) {
-      renderMessage('Chưa đủ từ để ôn tập', 'Hãy học ít nhất 8 từ khác nhau để mở phiên ôn tập.', '#/');
-      return;
+      renderEmpty(
+        'Chưa đủ từ để ôn tập',
+        'Hãy học ít nhất 8 từ khác nhau để mở phiên ôn tập.',
+        '#/',
+      );
+      return false;
     }
   } else {
-    const topicId = Number(scope);
-    if (!Number.isInteger(topicId) || String(topicId) !== scope) {
-      renderMessage('Đường dẫn không hợp lệ', 'Không tìm thấy chủ đề cho trò chơi này.', '#/');
-      return;
+    const topicId = Number(rawScope);
+    if (!Number.isInteger(topicId) || String(topicId) !== rawScope) {
+      renderEmpty('Đường dẫn không hợp lệ', 'Không tìm thấy chủ đề cho trò chơi này.', '#/');
+      return false;
     }
     const topic = state.topics.find((item) => item.id === topicId);
     words = state.wordsByTopic.get(topicId);
     backHash = `#/topic/${topicId}`;
     if (!topic || !isTopicAvailable(topicId) || !words || words.length === 0) {
-      renderMessage('Chủ đề chưa sẵn sàng', 'Bộ từ của chủ đề này sắp có hoặc chưa tải được.', '#/');
-      return;
+      renderEmpty(
+        'Chủ đề chưa sẵn sàng',
+        'Bộ từ của chủ đề này sắp có hoặc chưa tải được.',
+        '#/',
+      );
+      return false;
     }
   }
 
-  startGame(gameId, scope, words, gameState.meta, backHash);
-}
-
-function renderResultScreen(data) {
-  const { result, title, gameId, scope, missed, xpEarned } = data;
-  const percentage = result.total > 0 ? Math.round((result.correct / result.total) * 100) : 0;
-  const otherGameHash = scope === 'review' ? '#/' : `#/topic/${scope}`;
-
-  const missedContent = missed.length
-    ? h(
-        'ul',
-        { class: 'missed-list' },
-        missed.map((word) =>
-          h(
-            'li',
-            { class: 'missed-item' },
-            h('strong', { text: word.w }),
-            h('span', { text: word.vi || 'Cần ôn thêm từ này' }),
-          ),
-        ),
-      )
-    : h('div', { class: 'empty-state' }, 'Không có từ nào bị sai. Tuyệt vời!');
-
-  const replayButton = h(
-    'button',
-    {
-      class: 'btn btn-primary',
-      type: 'button',
-      onClick: () => navigate(`#/game/${gameId}/${scope}`),
-    },
-    'Chơi lại',
-  );
-  const othersButton = h(
-    'button',
-    {
-      class: 'btn btn-secondary',
-      type: 'button',
-      onClick: () => navigate(otherGameHash),
-    },
-    'Chọn game khác',
-  );
-
-  const screen = h(
-    'section',
-    { class: 'result-screen' },
-    topbar(store.get(), false),
-    h(
-      'div',
-      { class: 'result-hero' },
-      h('span', { class: 'chip' }, `🎮 ${title}`),
-      h('h1', {}, 'Hoàn thành!'),
-      h(
-        'div',
-        { class: 'result-score', aria: { label: `Điểm ${result.score}` } },
-        h('strong', { text: String(result.score) }),
-        h('span', {}, 'Điểm'),
-      ),
-      h(
-        'div',
-        { class: 'result-stats' },
-        h(
-          'div',
-          { class: 'result-stat' },
-          h('span', {}, 'Trả lời đúng'),
-          h('strong', { text: `${result.correct}/${result.total}` }),
-        ),
-        h(
-          'div',
-          { class: 'result-stat' },
-          h('span', {}, 'XP nhận được'),
-          h('strong', { text: `+${xpEarned} XP` }),
-        ),
-      ),
-      h('span', { class: 'chip' }, `🎯 Chính xác ${percentage}%`),
-      h('div', { class: 'result-actions' }, replayButton, othersButton),
-    ),
-    h(
-      'div',
-      { class: 'result-details card' },
-      h('h2', { class: 'section-title' }, `Từ cần ôn lại (${missed.length})`),
-      missedContent,
-    ),
-  );
-
-  app.replaceChildren(screen);
-}
-
-function renderResultRoute(gameId, scope) {
-  const key = `${gameId}/${scope}`;
-  if (lastResult && lastResult.key === key) {
-    renderResultScreen(lastResult);
-    return;
-  }
-  renderMessage('Kết quả không còn', 'Kết quả phiên chơi không được lưu. Hãy bắt đầu một trò chơi mới nhé.', '#/');
-}
-
-function renderMessage(title, text, backHash = '#/', backLabel = 'Về trang chủ') {
-  const screen = h(
-    'section',
-    { class: 'message-screen' },
-    h(
-      'div',
-      { class: 'card message-card' },
-      h('h1', { text: title }),
-      h('p', { text }),
-      h(
-        'button',
-        {
-          class: 'btn btn-primary',
-          type: 'button',
-          onClick: () => navigate(backHash),
-        },
-        backLabel,
-      ),
-    ),
-  );
-  app.replaceChildren(screen);
+  return startGame(gameId, rawScope, words, gameState.meta, backHash);
 }
 
 function parseRoute() {
@@ -862,47 +689,97 @@ function parseRoute() {
   }
 
   if (parts.length === 0) return { name: 'home' };
+  if (parts.length === 1 && parts[0] === 'topics') return { name: 'topics' };
+  if (parts.length === 1 && parts[0] === 'progress') return { name: 'progress' };
   if (parts[0] === 'topic' && parts.length === 2) return { name: 'topic', topicId: parts[1] };
-  if (parts[0] === 'game' && parts.length === 3) return { name: 'game', gameId: parts[1], scope: parts[2] };
-  if (parts[0] === 'result' && parts.length === 3) return { name: 'result', gameId: parts[1], scope: parts[2] };
+  if (parts[0] === 'game' && parts.length === 3) {
+    return { name: 'game', gameId: parts[1], scope: parts[2] };
+  }
+  if (parts[0] === 'result' && parts.length === 3) {
+    return { name: 'result', gameId: parts[1], scope: parts[2] };
+  }
   return { name: 'not-found' };
 }
 
-function renderRoute() {
-  leaveActiveGame();
-  const route = parseRoute();
-  switch (route.name) {
-    case 'home':
-      renderHome();
-      break;
-    case 'topic':
-      renderTopic(Number(route.topicId));
-      break;
-    case 'game':
-      renderGameRoute(route.gameId, route.scope);
-      break;
-    case 'result':
-      renderResultRoute(route.gameId, route.scope);
-      break;
-    default:
-      renderMessage('Không tìm thấy trang', 'Đường dẫn này không tồn tại trong TOEIC Quest.', '#/');
+async function renderViewRoute(route, requestId, focusHeading) {
+  const loader = VIEW_LOADERS[route.name];
+  if (!loader) {
+    renderViewFailure();
+    if (focusHeading) focusRouteHeading();
+    return;
   }
+
+  try {
+    const imported = await loader();
+    if (requestId !== routeRequest) return;
+    const view = imported?.render ? imported : imported?.default;
+    if (!view || typeof view.render !== 'function') throw new Error('View không hợp lệ');
+    const cleanup = view.render(shellMain, app);
+    if (requestId !== routeRequest) {
+      callCleanup(cleanup);
+      return;
+    }
+    activeViewCleanup = typeof cleanup === 'function' ? cleanup : null;
+  } catch {
+    if (requestId !== routeRequest) return;
+    activeViewCleanup = null;
+    renderViewFailure();
+  }
+
+  if (requestId !== routeRequest) return;
+  if (focusHeading) focusRouteHeading();
+}
+
+async function renderRoute({ focusHeading = true } = {}) {
+  runActiveViewCleanup();
+  leaveActiveGame();
+  exitFocusMode();
+
+  const requestId = ++routeRequest;
+  const route = parseRoute();
+  syncApp();
+
+  if (route.name === 'result') {
+    app.lastResult =
+      lastResult && lastResult.gameId === route.gameId && lastResult.scope === route.scope
+        ? lastResult
+        : null;
+  }
+
+  updateNavigation(route);
+  updateChrome();
+
+  if (route.name === 'home' || route.name === 'topics' || route.name === 'topic' || route.name === 'progress' || route.name === 'result') {
+    shellMain.replaceChildren();
+    await renderViewRoute(route, requestId, focusHeading);
+    return;
+  }
+
+  if (route.name === 'game') {
+    const started = renderGameRoute(route.gameId, route.scope);
+    if (!started && focusHeading) focusRouteHeading();
+    return;
+  }
+
+  renderEmpty('Không tìm thấy trang', 'Đường dẫn này không tồn tại trong TOEIC Quest.', '#/');
+  if (focusHeading) focusRouteHeading();
 }
 
 function navigate(hash) {
-  if (window.location.hash === hash) {
-    renderRoute();
-  } else {
-    window.location.hash = hash;
-  }
+  const target = typeof hash === 'string' && hash ? hash : '#/';
+  if (window.location.hash === target) renderRoute();
+  else window.location.hash = target;
 }
 
 async function init() {
-  if (!app) return;
+  if (!appRoot) return;
+  buildShell();
   await Promise.all([loadTopics(), loadPacks(), loadGames()]);
-  window.addEventListener('hashchange', renderRoute);
+  syncApp();
+  updateChrome();
+  window.addEventListener('hashchange', () => renderRoute());
   window.addEventListener('pagehide', leaveActiveGame);
-  renderRoute();
+  await renderRoute();
 }
 
 init();
