@@ -128,9 +128,9 @@ function createThemeToggle(className) {
 function createBrand() {
   return h(
     'a',
-    { class: 'brand', href: '#/', 'aria-label': 'DT-STUDIO — về trang chủ' },
+    { class: 'brand', href: '#/', 'aria-label': 'DTOEIC — về trang chủ' },
     h('img', { class: 'brand-mark', src: 'apple-touch-icon.png', alt: '', width: '36', height: '36' }),
-    h('span', { class: 'brand-name' }, 'DT-STUDIO'),
+    h('span', { class: 'brand-name' }, 'DTOEIC'),
   );
 }
 
@@ -763,7 +763,7 @@ async function renderRoute({ focusHeading = true } = {}) {
     return;
   }
 
-  renderEmpty('Không tìm thấy trang', 'Đường dẫn này không tồn tại trong DT-STUDIO.', '#/');
+  renderEmpty('Không tìm thấy trang', 'Đường dẫn này không tồn tại trong DTOEIC.', '#/');
   if (focusHeading) focusRouteHeading();
 }
 
