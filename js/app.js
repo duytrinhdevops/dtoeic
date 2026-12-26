@@ -129,7 +129,7 @@ function createBrand() {
   return h(
     'a',
     { class: 'brand', href: '#/', 'aria-label': 'DT-STUDIO — về trang chủ' },
-    h('img', { class: 'brand-mark', src: 'logo.png', alt: '', width: '36', height: '36' }),
+    h('img', { class: 'brand-mark', src: 'apple-touch-icon.png', alt: '', width: '36', height: '36' }),
     h('span', { class: 'brand-name' }, 'DT-STUDIO'),
   );
 }

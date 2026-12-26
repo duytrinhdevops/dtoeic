@@ -298,7 +298,8 @@ button.chip {
   flex: none;
   width: 36px;
   height: 36px;
-  object-fit: contain;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
 }
 
 .topbar .brand {
