@@ -74,6 +74,7 @@ export default {
     let busy = false;
     let finished = false;
     let cleanedUp = false;
+    let recorded = false;
     const timers = new Set();
 
     function later(fn, ms) {
@@ -208,10 +209,11 @@ export default {
       tileChars = shuffleTiles(Array.from(target), ctx.shuffle, target);
       chosen = [];
       busy = false;
+      recorded = false;
       counter.textContent = `Từ ${index + 1}/${words.length}`;
       correctEl.textContent = `Đúng ${correctCount}`;
       const posVi = POS_VI[word.pos];
-      posEl.textContent = posVi ? `${word.pos} · ${posVi}` : (word.pos || '');
+      posEl.textContent = posVi || word.pos || '';
       viEl.textContent = word.vi;
       answerEl.className = 'g-scramble-answer';
       feedbackEl.className = 'g-scramble-feedback';
@@ -227,7 +229,10 @@ export default {
       if (attempt === word.w.toLowerCase()) {
         busy = true;
         correctCount += 1;
-        ctx.record(word.id, true);
+        if (!recorded) {
+          recorded = true;
+          ctx.record(word.id, true);
+        }
         ctx.speak(word.w);
         correctEl.textContent = `Đúng ${correctCount}`;
         answerEl.classList.remove('is-wrong');
@@ -241,6 +246,10 @@ export default {
         return;
       }
       busy = true;
+      if (!recorded) {
+        recorded = true;
+        ctx.record(word.id, false);
+      }
       answerEl.classList.remove('is-correct');
       answerEl.classList.add('is-wrong');
       feedbackEl.className = 'g-scramble-feedback is-bad';
@@ -264,7 +273,10 @@ export default {
     function skipWord() {
       if (busy || finished || !word) return;
       busy = true;
-      ctx.record(word.id, false);
+      if (!recorded) {
+        recorded = true;
+        ctx.record(word.id, false);
+      }
       skipBtn.disabled = true;
       chosen = [];
       answerEl.className = 'g-scramble-answer is-reveal';
