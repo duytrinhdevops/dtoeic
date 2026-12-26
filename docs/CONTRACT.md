@@ -24,7 +24,7 @@
 - `w`: lowercase single headword, letters and hyphen only, 3-14 chars, no spaces.
 - `pos`: one of n, v, adj, adv.
 - `ex` contains `w` exactly as written (same form, whole word, any letter case), so it can be blanked.
-- `w` is unique inside a pack. `vi` values are unique inside a topic.
+- `w` is unique across all five packs. `vi` values are unique inside a topic.
 
 ## Loading data (app.js)
 `data/topics.json` = [{id, en, vi}]. Import packs with dynamic import(); a pack that fails to load is skipped.
