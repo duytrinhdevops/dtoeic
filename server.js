@@ -152,6 +152,6 @@ if (entry && pathToFileURL(entry).href === import.meta.url) {
   const port = Number.parseInt(process.env.PORT || '5173', 10) || 5173;
   const server = createServer();
   server.listen(port, () => {
-    console.log(`TOEIC Quest đang chạy tại http://localhost:${port}`);
+    console.log(`DT-STUDIO đang chạy tại http://localhost:${port}`);
   });
 }

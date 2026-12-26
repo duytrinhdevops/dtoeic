@@ -295,18 +295,10 @@ button.chip {
 }
 
 .brand-mark {
-  display: grid;
   flex: none;
   width: 36px;
   height: 36px;
-  place-items: center;
-  border-radius: var(--radius-sm);
-  color: var(--on-primary);
-  background: var(--primary);
-  font-family: var(--font-word);
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1;
+  object-fit: contain;
 }
 
 .topbar .brand {
@@ -314,9 +306,8 @@ button.chip {
 }
 
 .topbar .brand-mark {
-  width: 32px;
-  height: 32px;
-  font-size: 15px;
+  width: 34px;
+  height: 34px;
 }
 
 .brand-name {

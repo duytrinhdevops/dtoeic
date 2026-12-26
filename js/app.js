@@ -128,9 +128,9 @@ function createThemeToggle(className) {
 function createBrand() {
   return h(
     'a',
-    { class: 'brand', href: '#/', 'aria-label': 'TOEIC Quest — về trang chủ' },
-    h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, 'TQ'),
-    h('span', { class: 'brand-name' }, 'TOEIC Quest'),
+    { class: 'brand', href: '#/', 'aria-label': 'DT-STUDIO — về trang chủ' },
+    h('img', { class: 'brand-mark', src: 'logo.png', alt: '', width: '36', height: '36' }),
+    h('span', { class: 'brand-name' }, 'DT-STUDIO'),
   );
 }
 
@@ -763,7 +763,7 @@ async function renderRoute({ focusHeading = true } = {}) {
     return;
   }
 
-  renderEmpty('Không tìm thấy trang', 'Đường dẫn này không tồn tại trong TOEIC Quest.', '#/');
+  renderEmpty('Không tìm thấy trang', 'Đường dẫn này không tồn tại trong DT-STUDIO.', '#/');
   if (focusHeading) focusRouteHeading();
 }
 

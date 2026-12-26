@@ -1,6 +1,6 @@
 {
-  "name": "TOEIC Quest — Học từ vựng TOEIC qua trò chơi",
-  "short_name": "TOEIC Quest",
+  "name": "DT-STUDIO — Học từ vựng TOEIC",
+  "short_name": "DT-STUDIO",
   "description": "Học 600 từ vựng TOEIC theo chủ đề qua các trò chơi ngắn.",
   "lang": "vi",
   "dir": "ltr",
@@ -11,11 +11,7 @@
   "background_color": "#f4f6fb",
   "theme_color": "#2457d6",
   "icons": [
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
+    { "src": "logo.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
   ]
 }
