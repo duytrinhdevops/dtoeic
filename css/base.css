@@ -610,3 +610,14 @@ html[data-focus="true"] .main-content {
     margin-inline: auto;
   }
 }
+
+/* Phone in landscape: slimmer focus bar so games fit without scrolling. */
+@media (max-height: 430px) and (orientation: landscape) {
+  .focus-bar {
+    min-height: 48px;
+  }
+
+  .game-root {
+    padding-block: var(--s2);
+  }
+}

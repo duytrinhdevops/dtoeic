@@ -324,3 +324,13 @@
     transform: none;
   }
 }
+
+/* Tall wide screens: keep the input close to the controls. */
+@media (min-width: 720px) and (min-height: 600px) {
+  .game-root > .g-listen {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: min(520px, 100%);
+    margin-block: auto;
+  }
+}
