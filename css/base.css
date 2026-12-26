@@ -612,3 +612,9 @@ html[data-focus="true"] .main-content {
     transition-duration: 0.01ms !important;
   }
 }
+
+@media (min-width: 960px) {
+  .main-content .page {
+    margin-inline: auto;
+  }
+}
