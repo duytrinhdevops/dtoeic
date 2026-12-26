@@ -714,7 +714,9 @@ async function renderViewRoute(route, requestId, focusHeading) {
     if (requestId !== routeRequest) return;
     const view = imported?.render ? imported : imported?.default;
     if (!view || typeof view.render !== 'function') throw new Error('View không hợp lệ');
-    const cleanup = view.render(shellMain, app);
+    const host = h('div');
+    shellMain.replaceChildren(host);
+    const cleanup = view.render(host, app);
     if (requestId !== routeRequest) {
       callCleanup(cleanup);
       return;

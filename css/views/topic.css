@@ -341,3 +341,33 @@
     grid-column: auto;
   }
 }
+
+/* Phones: compact practice tiles so the word list is visible without a long scroll. */
+@media (max-width: 559px) {
+  .practice-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s2);
+  }
+
+  .practice-game {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: start;
+    gap: var(--s1);
+    min-height: 80px;
+    padding: var(--s2) var(--s1);
+    text-align: center;
+  }
+
+  .practice-game:last-child {
+    grid-column: auto;
+  }
+
+  .practice-game-desc {
+    display: none;
+  }
+
+  .practice-game-title {
+    font-size: 0.8125rem;
+  }
+}

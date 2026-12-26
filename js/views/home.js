@@ -1,4 +1,5 @@
 import { h } from '../dom.js';
+import { GROUPS } from '../groups.js';
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -103,7 +104,18 @@ export function render(container, app) {
     'section',
     { class: 'card home-map', 'aria-labelledby': 'home-map-title' },
     h('h2', { class: 'section-title home-map-title', id: 'home-map-title', text: 'Bản đồ 600 từ' }),
-    h('div', { class: 'map-grid' }, mapLinks),
+    h(
+      'div',
+      { class: 'map-families' },
+      GROUPS.map((group, index) =>
+        h(
+          'div',
+          { class: 'map-family' },
+          h('h3', { class: 'map-family-name', text: group.name }),
+          h('div', { class: 'map-grid' }, mapLinks.slice(index * 5, index * 5 + 5)),
+        ),
+      ),
+    ),
     h('ul', { class: 'map-legend', 'aria-label': 'Chú giải màu' }, legendItems),
   );
 
