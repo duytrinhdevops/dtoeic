@@ -2,7 +2,7 @@ import { h } from '../dom.js';
 import { icon } from '../icons.js';
 import { findUsage } from '../sentences.js';
 import { speakAll, cancelSpeech } from '../speech.js';
-import readings from '../../data/readings1.js';
+import readings from '../../data/readings.js';
 
 // Marks every use of the topic's words, in any common form.
 function marked(text, words) {
@@ -39,7 +39,7 @@ export function render(container, app) {
         h('li', {}, h('a', { class: 'reading-link card', href: `#/reading/${item.id}` },
           h('span', { class: 'word reading-link-en', text: item.en }),
           h('span', { class: 'muted', text: `${item.vi} · ${readings[item.id].length} bài` }))))),
-      h('p', { class: 'muted', text: `Hiện có ${ready.length}/${topics.length} chủ đề, các chủ đề khác sẽ được thêm sau.` })));
+      ));
     return undefined;
   }
 

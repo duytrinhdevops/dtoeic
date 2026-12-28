@@ -11,7 +11,7 @@
     js/sentences.js          the learner's own sentences (localStorage `toeic-quest-sentences`)
     js/views/words.js        word bank at #/words: pick a word, write a sentence, review it
     js/views/reading.js      translation practice at #/reading and #/reading/<topicId>
-    data/readings1.js        topic id -> 5 passages {title,titleVi,en,vi} that use all 12 words
+    data/readings[1-5].js    topic id -> 5 passages {title,titleVi,en,vi} that use all 12 words
     js/games/<id>.js         one per game
     data/topics.json         the 50 fixed topics (do not edit)
     data/pack1.js .. pack5.js  words; packN holds topic ids (N-1)*10+1 .. N*10
