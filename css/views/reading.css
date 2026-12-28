@@ -1,0 +1,58 @@
+.reading-page {
+  display: grid;
+  gap: var(--s4);
+  max-width: 720px;
+}
+
+.reading-list {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reading-link {
+  display: grid;
+  padding: var(--s4);
+}
+
+.reading-link-en {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.reading-back {
+  justify-self: start;
+}
+
+.reading-card {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s4);
+}
+
+.reading-title {
+  font-size: 1.1rem;
+}
+
+.reading-en {
+  font-family: var(--font-word);
+  font-size: 1.2rem;
+  line-height: 1.75;
+}
+
+.reading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.reading-meaning {
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.reading-title-vi {
+  font-weight: 700;
+}

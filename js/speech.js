@@ -24,12 +24,16 @@ export function isSupported() {
 let pendingTimer = 0;
 // Some browsers drop an utterance that gets garbage-collected while queued.
 let current = null;
+let followTimer = 0;
+const queued = [];
 
 // Voices load asynchronously; asking early makes them ready for the first tap.
 if (isSupported()) globalThis.speechSynthesis.getVoices?.();
 
 export function speak(text) {
   if (!text || !isSupported()) return false;
+  clearTimeout(followTimer);
+  queued.length = 0;
 
   try {
     const synth = globalThis.speechSynthesis;
@@ -55,8 +59,33 @@ export function speak(text) {
   }
 }
 
+// Longer text goes in one sentence at a time: some browsers cut off a long utterance.
+export function speakAll(text) {
+  const sentences = String(text)
+    .replace(/\b(Mr|Ms|Mrs|Dr)\. /g, '$1 ')
+    .split('\n')
+    .join(' ')
+    .match(/[^.!?]+[.!?]*/g) || [String(text)];
+  if (!speak(sentences[0])) return false;
+  clearTimeout(followTimer);
+  followTimer = setTimeout(() => {
+    const synth = globalThis.speechSynthesis;
+    for (const sentence of sentences.slice(1)) {
+      const utterance = new globalThis.SpeechSynthesisUtterance(sentence);
+      const voice = pickVoice(synth.getVoices?.());
+      if (voice) utterance.voice = voice;
+      utterance.lang = voice ? voice.lang.replace('_', '-') : 'en-US';
+      utterance.rate = 0.9;
+      queued.push(utterance);
+      synth.speak(utterance);
+    }
+  }, 120);
+  return true;
+}
+
 export function cancelSpeech() {
   clearTimeout(pendingTimer);
+  clearTimeout(followTimer);
   if (!isSupported()) return;
   try {
     globalThis.speechSynthesis.cancel();

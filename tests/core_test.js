@@ -3,6 +3,8 @@ import { createStore } from '../js/store.js';
 import { pickVoice } from '../js/speech.js';
 import { splitSentence, gapWord } from '../js/games/typed.js';
 import { findUsage, checkSentence, createSentenceBook } from '../js/sentences.js';
+import readings from '../data/readings1.js';
+import pack1 from '../data/pack1.js';
 
 const STORAGE_KEY = 'toeic-quest-progress';
 const DAY = 24 * 60 * 60 * 1000;
@@ -44,6 +46,16 @@ test('own sentences accept inflected words and keep what was saved', () => {
   assert.equal(createSentenceBook(storage).save('1:negotiate', ' We negotiate daily here. ', 'x'), true);
   assert.equal(createSentenceBook(storage).get('1:negotiate').en, 'We negotiate daily here.');
   assert.equal(createSentenceBook(fakeStorage({ 'toeic-quest-sentences': 'hỏng' })).ids().length, 0);
+});
+
+test('every reading topic has five translated passages that use all its words', () => {
+  for (const [id, passages] of Object.entries(readings)) {
+    assert.equal(passages.length, 5, `topic ${id}`);
+    for (const passage of passages) assert.ok(passage.title && passage.titleVi && passage.en && passage.vi);
+    const text = passages.map((passage) => passage.en).join(' ');
+    const words = pack1.find((topic) => topic.id === Number(id)).words;
+    assert.deepEqual(words.filter((word) => !findUsage(text, word.w)).map((word) => word.w), [], `topic ${id}`);
+  }
 });
 
 test('typed games blank whole words only and keep the first letter', () => {

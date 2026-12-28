@@ -2,6 +2,7 @@
 const NS = 'http://www.w3.org/2000/svg';
 const PATHS = {
   words: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
+  reading: 'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14',
   today: 'M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10',
   topics: 'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z',
   progress: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
