@@ -1,0 +1,93 @@
+.g-typed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  width: 100%;
+  min-width: 0;
+}
+
+.g-typed-top {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s2);
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.g-typed-card {
+  padding: var(--s4);
+  text-align: center;
+}
+
+.g-typed-main {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.g-typed-sub {
+  margin: var(--s2) 0 0;
+  color: var(--muted);
+}
+
+.g-typed-form,
+.g-typed-actions {
+  display: flex;
+  gap: var(--s2);
+}
+
+.g-typed-actions > * {
+  flex: 1;
+  min-height: 44px;
+}
+
+.g-typed-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--s1) var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.g-typed-feedback {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--muted);
+  font-weight: 700;
+  text-align: center;
+}
+
+.g-typed-feedback.is-good {
+  color: var(--good);
+}
+
+.g-typed-feedback.is-bad {
+  color: var(--bad);
+}
+
+/* Keyboard open: prompt, input and feedback must stay above it. */
+.g-typed.is-compact {
+  gap: var(--s1);
+}
+
+.g-typed.is-compact .g-typed-card {
+  padding: var(--s2);
+}
+
+.g-typed.is-compact .g-typed-main {
+  font-size: 1rem;
+}
+
+.g-typed.is-compact .g-typed-sub {
+  margin-top: var(--s1);
+  font-size: 0.8125rem;
+}

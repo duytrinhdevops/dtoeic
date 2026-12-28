@@ -77,10 +77,6 @@
   appearance: none;
 }
 
-.practice-game:last-child {
-  grid-column: 1 / -1;
-}
-
 .practice-game-unavailable,
 .practice-game:disabled {
   color: var(--muted);
@@ -327,6 +323,9 @@
     top: var(--s5);
     grid-area: practice;
     align-self: start;
+    max-height: calc(100vh - 2 * var(--s5));
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .word-list-section {
@@ -335,10 +334,6 @@
 
   .practice-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .practice-game:last-child {
-    grid-column: auto;
   }
 }
 
@@ -357,10 +352,6 @@
     min-height: 80px;
     padding: var(--s2) var(--s1);
     text-align: center;
-  }
-
-  .practice-game:last-child {
-    grid-column: auto;
   }
 
   .practice-game-desc {

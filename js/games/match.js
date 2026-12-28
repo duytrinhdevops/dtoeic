@@ -20,7 +20,7 @@ export default {
   icon: "match",
   desc: "Lật hai thẻ để ghép từ tiếng Anh với nghĩa tiếng Việt.",
   mount(root, ctx) {
-    const MAX_PAIRS = 8;
+    const MAX_PAIRS = { super: 4, easy: 6, hard: 10 }[ctx.level] || 8;
     const words = ctx.shuffle(ctx.words || []).slice(0, MAX_PAIRS);
     const totalPairs = words.length;
 
@@ -206,7 +206,8 @@ export default {
 
         const hadMismatchAfterBothSeen = mismatchedAfterBothSeen.has(card.word.id);
         if (!hadMismatchAfterBothSeen) correctCount += 1;
-        ctx.record(card.word.id, !hadMismatchAfterBothSeen);
+        ctx.record(card.word.id, !hadMismatchAfterBothSeen, { sound: false });
+        ctx.sfx('correct');
         ctx.speak(card.word.w);
         status.textContent = hadMismatchAfterBothSeen
           ? `Đã ghép: ${card.word.w} (đã lật nhầm trước đó)`
@@ -228,6 +229,7 @@ export default {
       previousCard.button.classList.add("g-match-card--wrong");
       card.button.classList.add("g-match-card--wrong");
       status.textContent = "Chưa khớp, hãy thử lại.";
+      ctx.sfx("wrong");
 
       mismatchTimer = setTimeout(() => {
         mismatchTimer = null;

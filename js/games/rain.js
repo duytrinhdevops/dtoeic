@@ -1,7 +1,11 @@
 import { icon } from '../icons.js';
 
-const MAX_DROPS = 4;
-const MAX_LIVES = 3;
+const LEVELS = {
+  super: { drops: 2, lives: 8, time: 2.2 },
+  easy: { drops: 3, lives: 5, time: 1.5 },
+  medium: { drops: 4, lives: 3, time: 1 },
+  hard: { drops: 5, lives: 2, time: 0.7 },
+};
 
 function makeEl(tag, className, text) {
   const node = document.createElement(tag);
@@ -25,6 +29,9 @@ export default {
   desc: 'Gõ đúng từ tiếng Anh để làm tan những hạt mưa trước khi chúng chạm đất.',
 
   mount(root, ctx) {
+    const rules = LEVELS[ctx.level] || LEVELS.medium;
+    const MAX_DROPS = rules.drops;
+    const MAX_LIVES = rules.lives;
     const source = Array.isArray(ctx.words) ? ctx.words.slice() : [];
     const allWords = source.slice();
     const queue = ctx.shuffle(source);
@@ -39,6 +46,7 @@ export default {
     pauseBtn.type = 'button';
     const bankBtn = makeEl('button', 'btn g-rain-bank-toggle', 'Ngân hàng từ');
     bankBtn.type = 'button';
+    bankBtn.hidden = ctx.level === 'hard';
     bankBtn.setAttribute('aria-expanded', 'false');
     bankBtn.setAttribute('aria-controls', 'g-rain-bank');
     controls.append(pauseBtn, bankBtn);
@@ -150,6 +158,7 @@ export default {
     }
 
     function positionDrop(drop) {
+      drop.y = drop.progress * Math.max(0, fieldHeight - drop.h);
       drop.el.style.transform = `translate3d(${drop.x}px, ${drop.y}px, 0)`;
     }
 
@@ -168,8 +177,6 @@ export default {
         if (measuredHeight > 0) drop.h = measuredHeight;
         const maxX = Math.max(8, fieldWidth - drop.w - 8);
         drop.x = clamp(drop.x, 8, maxX);
-        const maxY = Math.max(0, fieldHeight - drop.h);
-        if (drop.y > maxY) drop.y = maxY;
         positionDrop(drop);
       });
     }
@@ -209,6 +216,7 @@ export default {
         el,
         x: 0,
         y: 0,
+        progress: 0,
         w: el.offsetWidth,
         h: el.offsetHeight,
       };
@@ -217,32 +225,33 @@ export default {
       active.push(drop);
     }
 
-    function resolveWord(word, correct) {
+    function resolveWord(word, correct, options) {
       const key = wordKey(word);
       if (resolvedKeys.has(key)) return;
       resolvedKeys.add(key);
       resolvedCount += 1;
       if (correct) correctCount += 1;
-      ctx.record(word.id, correct);
+      ctx.record(word.id, correct, options);
       renderProgress();
       if (bankOpen) renderBank();
     }
 
     function currentFallDuration() {
-      const duration = Math.max(7, 14 - playTime * 0.07 - resolvedCount * 0.32);
+      const duration = Math.max(7, 14 - playTime * 0.07 - resolvedCount * 0.32) * rules.time;
       return reducedMotion ? duration * 1.5 : duration;
     }
 
     function currentSpawnInterval() {
       const interval = Math.max(1.2, 2.2 - playTime * 0.018 - resolvedCount * 0.055);
-      return reducedMotion ? interval * 1.2 : interval;
+      return (reducedMotion ? interval * 1.2 : interval) * rules.time;
     }
 
     function popDrop(drop) {
       const index = active.indexOf(drop);
       if (index === -1) return;
       active.splice(index, 1);
-      resolveWord(drop.word, true);
+      resolveWord(drop.word, true, { sound: false });
+      ctx.sfx('pop');
       feedbackEl.className = 'g-rain-feedback is-good';
       feedbackEl.textContent = `Đúng! ${drop.word.w}`;
       if (reducedMotion) {
@@ -305,11 +314,11 @@ export default {
         spawnTimer = 0;
         spawnDrop();
       }
-      const speed = fieldHeight / currentFallDuration();
+      const advance = dt / currentFallDuration();
       for (let i = active.length - 1; i >= 0; i -= 1) {
         const drop = active[i];
-        drop.y += speed * dt;
-        if (drop.y + drop.h >= fieldHeight) {
+        drop.progress += advance;
+        if (drop.progress >= 1) {
           missDrop(drop);
           if (ended) return;
           continue;
@@ -378,6 +387,7 @@ export default {
       }
       const match = active.find((drop) => drop.word.w.toLowerCase() === raw);
       if (!match) {
+        ctx.sfx('wrong');
         feedbackEl.className = 'g-rain-feedback is-bad';
         feedbackEl.textContent = 'Chưa khớp từ nào đang rơi!';
         if (!reducedMotion) {
@@ -434,7 +444,13 @@ export default {
       syncPause();
     }
 
+    // The on-screen keyboard shrinks only the visual viewport, so CSS media
+    // queries do not see it.
     function onResize() {
+      const height = window.visualViewport?.height || window.innerHeight;
+      wrap.classList.toggle('is-compact', height > 0 && height < 520);
+      // iOS pans the page to reveal the input, cutting off the top of the game.
+      if (window.visualViewport?.offsetTop > 0 || window.scrollY > 0) window.scrollTo(0, 0);
       measureField();
     }
 
@@ -451,6 +467,7 @@ export default {
       clearTimers();
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('resize', onResize);
+      window.visualViewport?.removeEventListener('resize', onResize);
       if (mql) {
         if (mql.removeEventListener) mql.removeEventListener('change', onMotionChange);
         else if (mql.removeListener) mql.removeListener(onMotionChange);
@@ -471,6 +488,7 @@ export default {
     field.addEventListener('click', onFieldClick);
     document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('resize', onResize);
+    window.visualViewport?.addEventListener('resize', onResize);
     if (mql) {
       if (mql.addEventListener) mql.addEventListener('change', onMotionChange);
       else if (mql.addListener) mql.addListener(onMotionChange);
@@ -479,7 +497,7 @@ export default {
     renderLives();
     renderProgress();
     renderBank();
-    measureField();
+    onResize();
     if (!allWords.length) {
       later(finishGame, 0);
       return cleanup;

@@ -1,5 +1,6 @@
 import { createStore } from './store.js';
 import { speak } from './speech.js';
+import * as sfx from './sfx.js';
 import { icon } from './icons.js';
 import { h } from './dom.js';
 
@@ -14,6 +15,22 @@ try {
 
 const store = createStore(storage);
 const THEME_KEY = 'toeic-quest-theme';
+const LEVEL_KEY = 'toeic-quest-level';
+const LEVELS = [
+  ['super', 'Siêu dễ', 'Ít từ, nhiều thời gian, nhiều gợi ý'],
+  ['easy', 'Dễ', 'Nhẹ nhàng để làm quen'],
+  ['medium', 'Trung bình', 'Mức chuẩn'],
+  ['hard', 'Khó', 'Ít thời gian, ít trợ giúp'],
+];
+
+function readLevel() {
+  try {
+    const value = storage?.getItem(LEVEL_KEY);
+    return LEVELS.some(([id]) => id === value) ? value : 'medium';
+  } catch {
+    return 'medium';
+  }
+}
 
 const GAME_DEFS = [
   { id: 'match', title: 'Ghép cặp', desc: 'Nối từ tiếng Anh với nghĩa tiếng Việt.' },
@@ -21,6 +38,9 @@ const GAME_DEFS = [
   { id: 'listen', title: 'Luyện nghe', desc: 'Nghe phát âm và nhận diện từ.' },
   { id: 'scramble', title: 'Xáo chữ', desc: 'Sắp xếp các chữ cái thành từ.' },
   { id: 'rain', title: 'Mưa từ', desc: 'Bắt từ đúng trước khi rơi.' },
+  { id: 'cloze', title: 'Điền vào câu', desc: 'Gõ từ còn thiếu trong câu.' },
+  { id: 'gaps', title: 'Điền chữ thiếu', desc: 'Đoán từ từ vài chữ cái.' },
+  { id: 'sprint', title: 'Gõ nhanh', desc: 'Gõ thật nhiều từ trong 90 giây.' },
 ];
 
 const GAME_LOADERS = {
@@ -29,6 +49,9 @@ const GAME_LOADERS = {
   listen: () => import('./games/listen.js'),
   scramble: () => import('./games/scramble.js'),
   rain: () => import('./games/rain.js'),
+  cloze: () => import('./games/typed.js').then((m) => ({ default: m.cloze })),
+  gaps: () => import('./games/typed.js').then((m) => ({ default: m.gaps })),
+  sprint: () => import('./games/typed.js').then((m) => ({ default: m.sprint })),
 };
 
 const VIEW_LOADERS = {
@@ -548,10 +571,35 @@ function startGame(gameId, scope, words, meta, backHash) {
   );
   const title = h('h1', { class: 'focus-title', tabindex: '-1', text: meta.title });
   const gameRoot = h('div', { class: 'game-root' });
+  const muteButton = h('button', { class: 'btn btn-ghost focus-close focus-mute', type: 'button' });
+  const renderMute = () => {
+    const label = sfx.isMuted() ? 'Bật âm thanh hiệu ứng' : 'Tắt âm thanh hiệu ứng';
+    muteButton.replaceChildren(icon(sfx.isMuted() ? 'mute' : 'speaker'));
+    muteButton.setAttribute('aria-label', label);
+    muteButton.setAttribute('title', label);
+  };
+  // Keeps the phone keyboard open while toggling.
+  muteButton.addEventListener('pointerdown', (event) => event.preventDefault());
+  muteButton.addEventListener('click', () => {
+    sfx.setMuted(!sfx.isMuted());
+    renderMute();
+  });
+  renderMute();
+  // Shown during play; goes back to the level picker.
+  const levelButton = h('button', {
+    class: 'btn btn-ghost focus-level',
+    type: 'button',
+    title: 'Chọn lại mức độ (chơi lại)',
+    onClick: () => {
+      leaveActiveGame();
+      renderRoute();
+    },
+  });
+  levelButton.hidden = true;
   const screen = h(
     'section',
     { class: 'focus-screen' },
-    h('header', { class: 'focus-bar' }, closeButton, title),
+    h('header', { class: 'focus-bar' }, closeButton, title, levelButton, muteButton),
     gameRoot,
   );
   shellMain.replaceChildren(screen);
@@ -571,13 +619,19 @@ function startGame(gameId, scope, words, meta, backHash) {
     words: gameWords,
     allWords: state.allWords.slice(),
     shuffle: shuffleArray,
-    record(wordId, correct) {
+    level: readLevel(),
+    // sound: false when the game plays its own effect for this answer.
+    record(wordId, correct, { sound = true } = {}) {
       if (!session.active || session.finished || activeSession !== session) return;
       store.record(wordId, Boolean(correct));
       if (!correct) session.missedIds.add(wordId);
+      if (sound) sfx.play(correct ? 'correct' : 'wrong');
     },
     speak(text) {
       return speak(text);
+    },
+    sfx(name) {
+      if (session.active && activeSession === session) sfx.play(name);
     },
     finish(result) {
       if (!session.active || session.finished || activeSession !== session) return;
@@ -585,6 +639,8 @@ function startGame(gameId, scope, words, meta, backHash) {
       const normalized = normalizeGameResult(result);
       const xpEarned = normalized.correct * 10;
       store.addXp(xpEarned);
+      // Delayed so it does not cover the last answer's effect.
+      sfx.play(normalized.correct * 2 >= normalized.total && normalized.correct > 0 ? 'win' : 'lose', 0.4);
       const missed = missedWordsFor(session.missedIds);
       runCleanup(session);
 
@@ -601,26 +657,57 @@ function startGame(gameId, scope, words, meta, backHash) {
     },
   };
 
-  let cleanup;
-  try {
-    cleanup = gameState.module.mount(gameRoot, context);
-  } catch {
-    runCleanup(session);
-    if (!session.finished) {
-      renderEmpty(
-        'Không thể mở trò chơi',
-        'Trò chơi gặp lỗi khi khởi động. Hãy chọn trò chơi khác.',
-        backHash,
-      );
-      focusRouteHeading();
+  // Runs inside the tap on a level, so the game may start audio right away.
+  function begin(levelId, levelName) {
+    if (!session.active) return false;
+    context.level = levelId;
+    try {
+      storage?.setItem(LEVEL_KEY, levelId);
+    } catch {}
+    levelButton.textContent = levelName;
+    levelButton.setAttribute('aria-label', `Mức ${levelName}. Chọn lại mức độ`);
+    levelButton.hidden = false;
+    gameRoot.replaceChildren();
+
+    let cleanup;
+    try {
+      cleanup = gameState.module.mount(gameRoot, context);
+    } catch {
+      runCleanup(session);
+      if (!session.finished) {
+        renderEmpty(
+          'Không thể mở trò chơi',
+          'Trò chơi gặp lỗi khi khởi động. Hãy chọn trò chơi khác.',
+          backHash,
+        );
+        focusRouteHeading();
+      }
+      return true;
+    }
+
+    if (typeof cleanup === 'function') {
+      if (session.active) session.cleanup = cleanup;
+      else invokeCleanup(session, cleanup);
     }
     return true;
   }
 
-  if (typeof cleanup === 'function') {
-    if (session.active) session.cleanup = cleanup;
-    else invokeCleanup(session, cleanup);
-  }
+  const last = readLevel();
+  const choices = LEVELS.map(([id, name, hint]) =>
+    h(
+      'button',
+      {
+        class: `btn level-choice${id === last ? ' btn-primary' : ''}`,
+        type: 'button',
+        onClick: () => begin(id, name),
+      },
+      h('strong', {}, name),
+      h('span', {}, hint),
+    ),
+  );
+  gameRoot.replaceChildren(
+    h('div', { class: 'level-picker' }, h('h2', {}, 'Chọn mức độ'), ...choices),
+  );
   return true;
 }
 

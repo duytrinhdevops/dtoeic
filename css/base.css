@@ -454,10 +454,62 @@ button.chip {
   white-space: nowrap;
 }
 
+@media (max-width: 420px) {
+  .focus-bar {
+    gap: var(--s1);
+    padding-inline: var(--s2);
+  }
+
+  .focus-title {
+    font-size: 16px;
+  }
+}
+
+/* With the level button hidden, the mute button still sits on the right. */
+.focus-level[hidden] + .focus-mute {
+  margin-left: auto;
+}
+
+.level-picker {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s2);
+}
+
+.level-picker h2 {
+  margin: 0;
+  text-align: center;
+}
+
+.level-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 56px;
+  padding: var(--s2);
+}
+
+.level-choice span {
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
 .focus-close {
   width: 44px;
   min-width: 44px;
   padding: 0;
+}
+
+.focus-level {
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 var(--s2);
+  white-space: nowrap;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 .game-root {
@@ -472,6 +524,11 @@ button.chip {
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--bg);
+}
+
+.game-root:has(> .g-rain.is-compact),
+.game-root:has(> .g-typed.is-compact) {
+  padding-block: var(--s1);
 }
 
 .game-root > * {

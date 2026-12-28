@@ -17,7 +17,7 @@ export default {
   icon: "listen",
   desc: "Nghe phát âm và gõ lại từ tiếng Anh.",
   mount(root, ctx) {
-    const MAX_WORDS = 10;
+    const MAX_WORDS = { super: 5, easy: 8, hard: 12 }[ctx.level] || 10;
     const REVEAL_MS = 1000;
     const words = ctx.shuffle(ctx.words || []).slice(0, MAX_WORDS);
     const total = words.length;
@@ -106,7 +106,7 @@ export default {
       feedback.textContent = "";
       feedback.className = "g-listen-feedback";
       replayButton.hidden = !hasSpeech;
-      hintButton.hidden = !hasSpeech;
+      hintButton.hidden = !hasSpeech || ctx.level === 'hard';
       replayButton.disabled = !hasSpeech;
       hintButton.disabled = false;
       clearElement(cue);

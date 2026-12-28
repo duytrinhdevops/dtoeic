@@ -27,7 +27,8 @@ export default {
   icon: "quiz",
   desc: "Chọn đáp án đúng cho nghĩa từ và câu ví dụ.",
   mount(root, ctx) {
-    const QUESTION_MS = 15000;
+    const QUESTION_MS = { super: 40000, easy: 25000, hard: 8000 }[ctx.level] || 15000;
+    const WRONG_OPTIONS = { super: 1, easy: 2 }[ctx.level] || 3;
     const REVEAL_MS = 1000;
     const questions = ctx.shuffle(ctx.words || []);
     const total = questions.length;
@@ -77,8 +78,8 @@ export default {
     timerBar.setAttribute("role", "progressbar");
     timerBar.setAttribute("aria-label", "Thời gian làm bài");
     timerBar.setAttribute("aria-valuemin", "0");
-    timerBar.setAttribute("aria-valuemax", "15");
-    timerBar.setAttribute("aria-valuenow", "15");
+    timerBar.setAttribute("aria-valuemax", String(QUESTION_MS / 1000));
+    timerBar.setAttribute("aria-valuenow", String(QUESTION_MS / 1000));
     const timerFill = makeElement("div", "g-quiz-timer-fill");
     timerBar.append(timerFill);
 
@@ -105,7 +106,7 @@ export default {
       stopTimer();
       deadline = Date.now() + QUESTION_MS;
       timerFill.style.transform = "scaleX(1)";
-      timerBar.setAttribute("aria-valuenow", "15");
+      timerBar.setAttribute("aria-valuenow", String(QUESTION_MS / 1000));
 
       const update = () => {
         if (disposed || locked || finished) return;
@@ -139,9 +140,9 @@ export default {
           if (!key || used.has(key)) continue;
           used.add(key);
           labels.push(label);
-          if (labels.length === 3) break;
+          if (labels.length === WRONG_OPTIONS) break;
         }
-        if (labels.length === 3) break;
+        if (labels.length === WRONG_OPTIONS) break;
       }
       return labels;
     }

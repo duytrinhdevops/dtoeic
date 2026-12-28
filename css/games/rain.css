@@ -308,6 +308,28 @@
   75% { transform: translateX(calc(-1 * var(--s1))); }
 }
 
+/* Keyboard open: everything has to fit above it. */
+.g-rain.is-compact {
+  padding-block: 0;
+}
+
+.g-rain.is-compact .g-rain-field {
+  min-height: 60px;
+}
+
+.g-rain.is-compact .g-rain-bank {
+  max-height: 72px;
+}
+
+.g-rain.is-compact .g-rain-feedback {
+  min-height: 0;
+  padding-block: 0;
+}
+
+.g-rain.is-compact .g-rain-drop-view {
+  padding-block: 0;
+}
+
 @media (max-width: 359px) {
   .g-rain-lives-label {
     display: none;

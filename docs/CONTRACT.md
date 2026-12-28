@@ -31,7 +31,7 @@
 Each word object gets `id = `${topicId}:${w}`` and `topicId`, added at load time by app.js.
 
 ## Game module: js/games/<id>.js
-Game ids: match, quiz, listen, scramble, rain.
+Game ids: match, quiz, listen, scramble, rain, cloze, gaps, sprint (the last three share js/games/typed.js, css prefix g-typed-).
 
     export default {
       id: "quiz",
@@ -49,6 +49,9 @@ Game ids: match, quiz, listen, scramble, rain.
     ctx.shuffle(array) -> new shuffled array
     ctx.record(wordId, correct:boolean)   call once per answered word
     ctx.speak(text)                        English pronunciation; safe no-op if unsupported
+    ctx.level                              'super' | 'easy' | 'medium' | 'hard'; the shell asks before mounting every game
+    ctx.sfx(name)                          correct, wrong, pop, win, lose (js/sfx.js, files in sounds/)
+    record() plays correct/wrong itself (pass { sound: false } as 3rd argument to replace it); finish() plays win/lose.
     ctx.finish({ score:number, correct:number, total:number })  call exactly once at the end;
                    the shell then replaces the game with the result screen and calls cleanup
 The shell draws the header and back button; games do not. Games do not touch localStorage.

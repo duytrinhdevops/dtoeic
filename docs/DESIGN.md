@@ -61,8 +61,8 @@ home.js — "Hôm nay"
 topics.js — "Chủ đề": search input (accent-insensitive Vietnamese and English), horizontally scrollable filter chips
   ("Tất cả" + GROUPS, aria-pressed), list grouped by family: 1 column phone, 2 at >=720px, 3 at >=1200px. Each row is a link:
   English name (.word), Vietnamese name, 12 tiny level squares, "3/12".
-topic.js — back link "Chủ đề", heading (en .word, vi), "Luyện tập" panel with the 5 games (icon, title, desc; phone: 2 columns,
-  the 5th spans both; desktop: sticky right column 300px), then the word list as dictionary entries separated by lines (not cards):
+topic.js — back link "Chủ đề", heading (en .word, vi), "Luyện tập" panel with the 8 games (icon, title, desc; phone: 2 columns,
+  desktop: sticky right column 300px), then the word list as dictionary entries separated by lines (not cards):
   headword .word 22px, pos in italics, ipa, speak button (44px, icon speaker, aria-label), Vietnamese meaning, example with
   highlight(ex, w) and exVi. A toggle button "Che nghĩa" hides meanings and exVi (tap an entry to reveal it). Previous / next topic links.
 progress.js — "Tiến độ": four figures (streak days, XP, seen words /600, remembered words /600 = level 3), per family a labelled

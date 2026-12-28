@@ -34,7 +34,11 @@ export default {
 
   mount(root, ctx) {
     const source = Array.isArray(ctx.words) ? ctx.words.slice() : [];
-    const words = ctx.shuffle(source).slice(0, 10);
+    let words = ctx.shuffle(source);
+    // Easy: the shortest words. Hard: every word.
+    const shortCount = { super: 5, easy: 8 }[ctx.level];
+    if (shortCount) words = words.sort((a, b) => a.w.length - b.w.length).slice(0, shortCount);
+    else if (ctx.level !== 'hard') words = words.slice(0, 10);
 
     const wrap = makeEl('div', 'g-scramble');
     const top = makeEl('div', 'g-scramble-top');
@@ -232,6 +236,8 @@ export default {
         if (!recorded) {
           recorded = true;
           ctx.record(word.id, true);
+        } else {
+          ctx.sfx('correct');
         }
         ctx.speak(word.w);
         correctEl.textContent = `Đúng ${correctCount}`;
@@ -249,6 +255,8 @@ export default {
       if (!recorded) {
         recorded = true;
         ctx.record(word.id, false);
+      } else {
+        ctx.sfx('wrong');
       }
       answerEl.classList.remove('is-correct');
       answerEl.classList.add('is-wrong');

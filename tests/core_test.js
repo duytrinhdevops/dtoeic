@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { createStore } from '../js/store.js';
+import { pickVoice } from '../js/speech.js';
+import { splitSentence, gapWord } from '../js/games/typed.js';
 
 const STORAGE_KEY = 'toeic-quest-progress';
 const DAY = 24 * 60 * 60 * 1000;
@@ -27,6 +29,28 @@ const tests = [];
 function test(name, fn) {
   tests.push({ name, fn });
 }
+
+test('typed games blank whole words only and keep the first letter', () => {
+  assert.deepEqual(splitSentence('Order now, then check the order.', 'order'), ['', ' now, then check the ', '.']);
+  assert.deepEqual(splitSentence('A border and a re-order.', 'order'), ['A border and a re-order.']);
+  assert.equal(gapWord('audit'), 'a _ d _ t');
+  assert.equal(gapWord('audit', 3), 'a u _ i t');
+  assert.equal(gapWord('audit', 0), 'a _ _ _ _');
+});
+
+test('pickVoice chooses a real English voice', () => {
+  const vi = { name: 'Linh', lang: 'vi-VN' };
+  const albert = { name: 'Albert', lang: 'en-US' };
+  const daniel = { name: 'Daniel', lang: 'en-GB' };
+  const android = { name: 'English United States', lang: 'en_US' };
+  const samantha = { name: 'Samantha', lang: 'en-US' };
+  assert.equal(pickVoice([vi]), null);
+  assert.equal(pickVoice([]), null);
+  assert.equal(pickVoice(undefined), null);
+  assert.equal(pickVoice([vi, albert, daniel, android]), android);
+  assert.equal(pickVoice([albert, android, samantha]), samantha);
+  assert.equal(pickVoice([albert, daniel]), daniel);
+});
 
 test('missing storage starts fresh and reset clears progress', () => {
   const storage = fakeStorage();
