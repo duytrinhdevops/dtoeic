@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createStore } from '../js/store.js';
 import { pickVoice } from '../js/speech.js';
 import { splitSentence, gapWord } from '../js/games/typed.js';
+import { findUsage, checkSentence, createSentenceBook } from '../js/sentences.js';
 
 const STORAGE_KEY = 'toeic-quest-progress';
 const DAY = 24 * 60 * 60 * 1000;
@@ -29,6 +30,21 @@ const tests = [];
 function test(name, fn) {
   tests.push({ name, fn });
 }
+
+test('own sentences accept inflected words and keep what was saved', () => {
+  assert.equal(findUsage('We negotiated a better price.', 'negotiate')[1], 'negotiated');
+  assert.equal(findUsage('He is dining out.', 'dine')[1], 'dining');
+  assert.equal(findUsage('Please check in before noon.', 'check-in')[1], 'check in');
+  assert.equal(findUsage('Both diagnoses were correct.', 'diagnosis')[1], 'diagnoses');
+  assert.equal(findUsage('They will renegotiate it.', 'negotiate'), null);
+  assert.equal(checkSentence('We negotiate the price.', 'negotiate').errors.length, 0);
+  assert.equal(checkSentence('Negotiate now', 'negotiate').errors.length, 1);
+  assert.equal(checkSentence('I like this price.', 'negotiate').errors.length, 1);
+  const storage = fakeStorage();
+  assert.equal(createSentenceBook(storage).save('1:negotiate', ' We negotiate daily here. ', 'x'), true);
+  assert.equal(createSentenceBook(storage).get('1:negotiate').en, 'We negotiate daily here.');
+  assert.equal(createSentenceBook(fakeStorage({ 'toeic-quest-sentences': 'hỏng' })).ids().length, 0);
+});
 
 test('typed games blank whole words only and keep the first letter', () => {
   assert.deepEqual(splitSentence('Order now, then check the order.', 'order'), ['', ' now, then check the ', '.']);

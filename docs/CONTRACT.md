@@ -8,6 +8,8 @@
     js/app.js                router, screens, game context
     js/store.js              progress (localStorage)
     js/speech.js             speechSynthesis wrapper
+    js/sentences.js          the learner's own sentences (localStorage `toeic-quest-sentences`)
+    js/views/words.js        word bank at #/words: pick a word, write a sentence, review it
     js/games/<id>.js         one per game
     data/topics.json         the 50 fixed topics (do not edit)
     data/pack1.js .. pack5.js  words; packN holds topic ids (N-1)*10+1 .. N*10

@@ -58,6 +58,7 @@ const VIEW_LOADERS = {
   home: () => import('./views/home.js'),
   topics: () => import('./views/topics.js'),
   topic: () => import('./views/topic.js'),
+  words: () => import('./views/words.js'),
   progress: () => import('./views/progress.js'),
   result: () => import('./views/result.js'),
 };
@@ -65,6 +66,7 @@ const VIEW_LOADERS = {
 const NAV_ITEMS = [
   { route: 'home', href: '#/', label: 'Hôm nay', icon: 'today' },
   { route: 'topics', href: '#/topics', label: 'Chủ đề', icon: 'topics' },
+  { route: 'words', href: '#/words', label: 'Đặt câu', icon: 'words' },
   { route: 'progress', href: '#/progress', label: 'Tiến độ', icon: 'progress' },
 ];
 
@@ -98,6 +100,7 @@ const app = {
   speak: (text) => speak(text),
   navigate: (hash) => navigate(hash),
   refresh: () => renderRoute({ focusHeading: false }),
+  updateChrome: () => updateChrome(),
   level: (word) => wordLevel(word),
   lastResult: null,
 };
@@ -193,6 +196,7 @@ function updateNavigation(route) {
   if (route.name === 'home') active = 'home';
   else if (route.name === 'topics' || route.name === 'topic') active = 'topics';
   else if (route.name === 'progress') active = 'progress';
+  else if (route.name === 'words') active = 'words';
 
   navLinks.forEach((link) => {
     if (link.dataset.route === active) link.setAttribute('aria-current', 'page');
@@ -778,6 +782,7 @@ function parseRoute() {
   if (parts.length === 0) return { name: 'home' };
   if (parts.length === 1 && parts[0] === 'topics') return { name: 'topics' };
   if (parts.length === 1 && parts[0] === 'progress') return { name: 'progress' };
+  if (parts.length === 1 && parts[0] === 'words') return { name: 'words' };
   if (parts[0] === 'topic' && parts.length === 2) return { name: 'topic', topicId: parts[1] };
   if (parts[0] === 'game' && parts.length === 3) {
     return { name: 'game', gameId: parts[1], scope: parts[2] };
@@ -838,7 +843,7 @@ async function renderRoute({ focusHeading = true } = {}) {
   updateNavigation(route);
   updateChrome();
 
-  if (route.name === 'home' || route.name === 'topics' || route.name === 'topic' || route.name === 'progress' || route.name === 'result') {
+  if (route.name === 'home' || route.name === 'topics' || route.name === 'topic' || route.name === 'progress' || route.name === 'words' || route.name === 'result') {
     shellMain.replaceChildren();
     await renderViewRoute(route, requestId, focusHeading);
     return;
